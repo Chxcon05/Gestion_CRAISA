@@ -92,7 +92,10 @@ export function LeadForm({ lead }: { lead?: LeadDetail }) {
   const [phone, email] = useWatch({ control, name: ['phone', 'email'] })
   const duplicates = useDuplicates(phone, email, lead?.code)
 
-  const save = useLeadMutation(async (values: FormValues) => {
+  // Los campos ocultos conservan lo que se escribio antes de elegir Perdido; se vacian para no chocar con la regla.
+  const lost = (lead ? lead.status : status) === 'PERDIDO'
+  const save = useLeadMutation(async (formValues: FormValues) => {
+    const values = lost ? { ...formValues, nextAction: '', nextActionAt: '' } : formValues
     if (lead) {
       const { status: _status, lossReason: _loss, ...rest } = values
       return api<LeadDetail>(`/leads/${lead.code}`, { method: 'PATCH', json: rest })
@@ -252,12 +255,18 @@ export function LeadForm({ lead }: { lead?: LeadDetail }) {
             </NativeSelect>
           </Field>
         )}
-        <Field label="Proxima accion" htmlFor="nextAction" error={err('nextAction')} hint="Ej.: Enviar cotizacion">
-          <Input id="nextAction" {...register('nextAction')} {...aria('nextAction')} />
-        </Field>
-        <Field label="Fecha de la proxima accion" htmlFor="nextActionAt" error={err('nextActionAt')}>
-          <Input id="nextActionAt" type="date" {...register('nextActionAt')} {...aria('nextActionAt')} />
-        </Field>
+        {lost ? (
+          <p className="text-sm text-stone-500 sm:col-span-2">Un lead perdido no lleva proxima accion.</p>
+        ) : (
+          <>
+            <Field label="Proxima accion" htmlFor="nextAction" error={err('nextAction')} hint="Ej.: Enviar cotizacion">
+              <Input id="nextAction" {...register('nextAction')} {...aria('nextAction')} />
+            </Field>
+            <Field label="Fecha de la proxima accion" htmlFor="nextActionAt" error={err('nextActionAt')}>
+              <Input id="nextActionAt" type="date" {...register('nextActionAt')} {...aria('nextActionAt')} />
+            </Field>
+          </>
+        )}
         {showLossReason && (
           <Field label="Motivo de perdida" htmlFor="lossReason" required error={err('lossReason')} className="sm:col-span-2">
             <Input id="lossReason" {...register('lossReason')} {...aria('lossReason')} />

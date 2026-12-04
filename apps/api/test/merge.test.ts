@@ -37,6 +37,14 @@ describe('fusionar duplicados', () => {
     expect(await prisma.auditLog.count({ where: { action: 'LEAD_FUSIONADO' } })).toBe(1)
   })
 
+  it('un conservado perdido no hereda la proxima accion del otro', async () => {
+    const keep = await create()
+    await admin.post(`/api/leads/${keep.code}/status`).send({ status: 'PERDIDO', lossReason: 'Precio' })
+    const from = await create({ nextAction: 'Llamar', nextActionAt: '2026-11-20' })
+    const res = await admin.post(`/api/leads/${keep.code}/merge`).send({ from: from.code })
+    expect(res.body).toMatchObject({ status: 'PERDIDO', nextAction: null, nextActionAt: null })
+  })
+
   it('no pisa datos que el conservado ya tiene', async () => {
     const keep = await create({ company: 'Finca Uno', phone: '8888-0000' })
     const from = await create({ company: 'Finca Dos', phone: '8888-9999' })

@@ -284,6 +284,7 @@ function NextActionCard({ lead }: { lead: LeadDetail }) {
     api<LeadDetail>(`/leads/${lead.code}`, { method: 'PATCH', json: { nextAction: action, nextActionAt: date } }),
   )
   const closed = CLOSED_STATUSES.includes(lead.status)
+  const lost = lead.status === 'PERDIDO'
   const overdue = Boolean(lead.nextActionAt) && (lead.nextActionAt ?? '') < todayIso() && closed === false
   const isToday = lead.nextActionAt === todayIso()
 
@@ -294,7 +295,7 @@ function NextActionCard({ lead }: { lead: LeadDetail }) {
           <CalendarClock className={cn('size-4', overdue ? 'text-red-500' : 'text-brand-500')} />
           Proxima accion
         </CardTitle>
-        {lead.canEdit && editing === false && (
+        {lead.canEdit && editing === false && lost === false && (
           <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
             {lead.nextAction ? 'Cambiar' : 'Definir'}
           </Button>
@@ -331,6 +332,10 @@ function NextActionCard({ lead }: { lead: LeadDetail }) {
               </Button>
             </div>
           </form>
+        ) : lost ? (
+          <p className="text-sm text-stone-500">
+            Lead perdido, no lleva proxima accion. Si se retoma, cambie primero el estado.
+          </p>
         ) : lead.nextAction ? (
           <>
             <p className="text-base font-medium text-stone-900">{lead.nextAction}</p>

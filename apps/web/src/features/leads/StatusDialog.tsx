@@ -89,7 +89,13 @@ export function StatusDialog({ lead, open, onOpenChange, initial }: Props) {
           </div>
         </fieldset>
         {status === 'PERDIDO' && (
-          <Field label="Motivo de perdida" htmlFor="lossReason" required error={error}>
+          <Field
+            label="Motivo de perdida"
+            htmlFor="lossReason"
+            required
+            error={error}
+            hint="Al marcarlo como perdido se quita la proxima accion."
+          >
             <Input
               id="lossReason"
               value={lossReason}

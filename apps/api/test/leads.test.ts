@@ -106,6 +106,30 @@ describe('seguimiento', () => {
     expect(lost.body.lossReason).toBe('Precio')
   })
 
+  it('un lead perdido no lleva proxima accion', async () => {
+    const { agent, res } = await create('ana@t.cr', { nextAction: 'Llamar', nextActionAt: '2026-11-20' })
+    const code = res.body.code
+    const lost = await agent.post(`/api/leads/${code}/status`).send({ status: 'PERDIDO', lossReason: 'Precio' })
+    expect(lost.body).toMatchObject({ status: 'PERDIDO', nextAction: null, nextActionAt: null })
+
+    const patch = await agent.patch(`/api/leads/${code}`).send({ nextAction: 'Llamar de nuevo' })
+    expect(patch.status).toBe(400)
+    expect(patch.body.error.fields.nextAction).toBe('Un lead perdido no lleva proxima accion')
+    expect((await agent.patch(`/api/leads/${code}`).send({ nextActionAt: '2026-12-01' })).status).toBe(400)
+    // El formulario de edicion manda los campos vacios; eso no debe fallar.
+    expect((await agent.patch(`/api/leads/${code}`).send({ nextAction: '', nextActionAt: '' })).status).toBe(200)
+
+    await agent.post(`/api/leads/${code}/status`).send({ status: 'SEGUIMIENTO' })
+    const reopened = await agent.patch(`/api/leads/${code}`).send({ nextAction: 'Llamar de nuevo', nextActionAt: '2026-12-01' })
+    expect(reopened.body).toMatchObject({ nextAction: 'Llamar de nuevo', nextActionAt: '2026-12-01' })
+  })
+
+  it('no registra un lead perdido con proxima accion', async () => {
+    const { res } = await create('ana@t.cr', { status: 'PERDIDO', lossReason: 'Precio', nextAction: 'Llamar' })
+    expect(res.status).toBe(400)
+    expect(res.body.error.fields.nextAction).toBe('Un lead perdido no lleva proxima accion')
+  })
+
   it('las notas actualizan la fecha de ultima actualizacion', async () => {
     const { agent, res } = await create('ana@t.cr')
     await new Promise((r) => setTimeout(r, 20))

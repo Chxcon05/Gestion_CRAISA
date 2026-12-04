@@ -22,7 +22,7 @@ export async function mergeLeads(keepCode: string, fromCode: string, user: Sessi
     // conservado ya tiene uno, el del otro va a la nota: la ingesta tambien lo busca ahi y no recrea el lead.
     const takeExternal = !keep.externalRef && from.externalRef
     if (from.externalRef) await tx.lead.update({ where: { id: from.id }, data: { externalRef: null } })
-    const takeAction = !keep.nextAction && !keep.nextActionAt && from.nextAction
+    const takeAction = keep.status !== 'PERDIDO' && !keep.nextAction && !keep.nextActionAt && from.nextAction
     await tx.lead.update({
       where: { id: keep.id },
       data: {

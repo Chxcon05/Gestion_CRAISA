@@ -43,6 +43,9 @@ export const leadBaseSchema = z.object({
 
 type LeadShape = z.infer<typeof leadBaseSchema>
 
+// Un lead perdido sale del seguimiento: una accion pendiente lo seguiria mostrando como vencido o por hacer.
+export const LOST_NO_ACTION = 'Un lead perdido no lleva proxima accion'
+
 // Reglas que cruzan campos; se reusan en crear, editar e importar para que el mensaje sea el mismo.
 export function leadRules(v: Partial<LeadShape>, ctx: z.RefinementCtx) {
   if ('phone' in v || 'email' in v) {
@@ -52,6 +55,9 @@ export function leadRules(v: Partial<LeadShape>, ctx: z.RefinementCtx) {
   }
   if (v.status === 'PERDIDO' && !v.lossReason) {
     ctx.addIssue({ code: 'custom', path: ['lossReason'], message: 'Indique el motivo de perdida' })
+  }
+  if (v.status === 'PERDIDO' && (v.nextAction || v.nextActionAt)) {
+    ctx.addIssue({ code: 'custom', path: ['nextAction'], message: LOST_NO_ACTION })
   }
   if (v.nextActionAt && !v.nextAction) {
     ctx.addIssue({ code: 'custom', path: ['nextAction'], message: 'Describa la proxima accion' })
