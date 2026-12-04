@@ -41,7 +41,7 @@ Se descarto Next.js porque no hay paginas publicas, SEO ni renderizado en servid
 
 ```
 apps/api/
-  prisma/          schema.prisma, migrations/, seed.ts
+  prisma/          schema.prisma, migrations/, seed.ts, crear-admin.ts
   src/
     app.ts         middleware y montaje de rutas
     server.ts      arranque y servido de la web compilada
@@ -91,10 +91,10 @@ Todas las rutas usan el prefijo `/api` y, salvo login y health, requieren sesion
 | GET /audit | ADMIN | Registro de auditoria paginado. Filtros: action, userId, from, to (dias de Costa Rica), page, pageSize. |
 | GET /dashboard | Todos | from, to, granularity (day, week, month). |
 | GET /catalogs | Todos | Lineas, productos y usuarios activos. |
-| POST y PATCH /catalogs/lines, /catalogs/products | ADMIN | Mantener lineas y productos. |
+| POST, PATCH y DELETE /catalogs/lines, /catalogs/products | ADMIN | Crear, renombrar, activar y eliminar lineas y productos. DELETE responde 409 si algun lead los usa; una linea se borra con sus productos. |
 | GET /notifications | Todos | Ultimos 20 avisos del usuario, cuantos sin leer y cuantas acciones vencidas ve. |
 | POST /notifications/:id/read, /notifications/read-all | Todos | Marcar uno o todos los avisos propios como leidos. |
-| GET, POST y PATCH /users | ADMIN | Gestion de usuarios. |
+| GET, POST, PATCH y DELETE /users | ADMIN | Gestion de usuarios. Un admin no puede eliminarse a si mismo. |
 
 ## Permisos
 

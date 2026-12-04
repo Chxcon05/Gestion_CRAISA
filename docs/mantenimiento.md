@@ -45,7 +45,7 @@ Agregar un estado sigue los mismos pasos con `LeadStatus` y `LEAD_STATUSES`. Ade
 
 ### Agregar un campo al lead
 
-1. Agregar el campo al `model Lead` en `schema.prisma` y ejecutar `npm run db:migrate`.
+1. Agregar el campo al `model Lead` en `apps/api/prisma/schema.prisma` y ejecutar `npm run db:migrate`.
 2. Agregarlo a `leadBaseSchema` en `packages/shared/src/schemas.ts` (validacion) y a `LeadListItem` o `LeadDetail` en `types.ts`.
 3. Serializarlo en `apps/api/src/leads/serialize.ts`.
 4. Mostrarlo en `LeadForm.tsx` y en `LeadDetailPage.tsx`; si debe exportarse, agregarlo a `csv.ts`.
