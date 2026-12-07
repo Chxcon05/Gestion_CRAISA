@@ -44,8 +44,9 @@ test('criterios de entrega de punta a punta', async ({ page, browser }) => {
   expect(code).toMatch(/^LEAD-\d{4}-\d{4}$/)
 
   // 2. Localizarla con el buscador global
-  await page.getByRole('searchbox', { name: 'Buscar leads' }).first().fill(NAME)
-  await page.keyboard.press('Enter')
+  await page.keyboard.press('Control+k')
+  await page.getByRole('textbox', { name: 'Buscar', exact: true }).fill(NAME)
+  await page.getByRole('button', { name: `Buscar "${NAME}" en todos los leads` }).click()
   await expect(page.getByRole('link', { name: NAME })).toBeVisible()
   await page.getByRole('link', { name: NAME }).click()
 

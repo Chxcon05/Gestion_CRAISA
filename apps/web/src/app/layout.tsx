@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { ChevronDown, Inbox, LayoutDashboard, LogOut, Menu as MenuIcon, Package, Plus, ScrollText, Search, Users } from 'lucide-react'
 import { ROLE_LABELS } from '@craisa/shared'
@@ -8,6 +8,7 @@ import { Avatar } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { Sheet } from '@/components/ui/dialog'
 import { ThemeToggle } from '@/components/theme'
+import { CommandPalette, useCommandPaletteShortcut } from './command-palette'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
 import { NotificationsBell, useNotifications } from '@/features/notifications/NotificationsBell'
 
@@ -106,34 +107,21 @@ function MobileNav({ onNavigate }: { onNavigate: () => void }) {
   )
 }
 
-function GlobalSearch({ onDone }: { onDone?: () => void }) {
+// Buscador en linea del menu movil; en la barra de escritorio se usa la paleta de Ctrl+K.
+function GlobalSearch({ onDone }: { onDone: () => void }) {
   const navigate = useNavigate()
   const [q, setQ] = useState('')
-  const input = useRef<HTMLInputElement>(null)
-  // Ctrl+K (Cmd+K en Mac) enfoca el buscador desde cualquier pantalla, como en la mayoria de las apps.
-  useEffect(() => {
-    if (onDone) return
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        input.current?.focus()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onDone])
   const submit = (e: FormEvent) => {
     e.preventDefault()
     navigate(q.trim() ? `/leads?q=${encodeURIComponent(q.trim())}` : '/leads')
     setQ('')
-    onDone?.()
+    onDone()
   }
   return (
     <search className="block w-full">
       <form onSubmit={submit} className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-stone-400" />
         <input
-          ref={input}
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -141,11 +129,6 @@ function GlobalSearch({ onDone }: { onDone?: () => void }) {
           aria-label="Buscar leads"
           className="h-9 w-full rounded-lg border border-transparent bg-stone-100 pr-14 pl-9 text-sm placeholder:text-stone-400 focus:border-brand-600 focus:bg-surface focus:ring-2 focus:ring-brand-600/20 focus:outline-none"
         />
-        {!onDone && (
-          <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-stone-200 bg-surface px-1.5 py-0.5 font-sans text-[10px] text-stone-400 xl:block">
-            Ctrl K
-          </kbd>
-        )}
       </form>
     </search>
   )
@@ -178,11 +161,14 @@ function UserMenu() {
 
 export function AppLayout() {
   const [open, setOpen] = useState(false)
+  const [palette, setPalette] = useState(false)
+  useCommandPaletteShortcut(setPalette)
   return (
     <div className="min-h-screen bg-canvas">
       <Sheet open={open} onOpenChange={setOpen}>
         <MobileNav onNavigate={() => setOpen(false)} />
       </Sheet>
+      <CommandPalette open={palette} onOpenChange={setPalette} />
 
       <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-surface/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:gap-6 lg:px-8">
@@ -195,7 +181,18 @@ export function AppLayout() {
           <TopNav />
           <div className="flex-1" />
           <div className="hidden w-56 md:block xl:w-64">
-            <GlobalSearch />
+            {/* Parece un campo pero abre la paleta, como la barra de direcciones flotante de Zen. */}
+            <button
+              type="button"
+              onClick={() => setPalette(true)}
+              className="relative flex h-9 w-full items-center rounded-lg bg-stone-100 pr-14 pl-9 text-left text-sm text-stone-400 transition-colors hover:bg-stone-200/70"
+            >
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+              <span className="truncate">Buscar leads...</span>
+              <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-stone-200 bg-surface px-1.5 py-0.5 font-sans text-[10px] xl:block">
+                Ctrl K
+              </kbd>
+            </button>
           </div>
           <Button asChild className="max-sm:size-9 max-sm:px-0">
             <Link to="/leads/nuevo">
