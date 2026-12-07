@@ -13,6 +13,7 @@ import {
   Pencil,
   Phone,
   Trash2,
+  UserRound,
   X,
   XCircle,
 } from 'lucide-react'
@@ -364,17 +365,76 @@ function NextActionCard({ lead }: { lead: LeadDetail }) {
   )
 }
 
-type LeadPatch = { assignedToId?: string; businessLineId?: string; productId?: string }
-
-// Responsable, linea y producto se cambian aqui mismo y se guardan al elegir, sin pasar por Editar.
-function DetailCard({ lead }: { lead: LeadDetail }) {
+function AssigneeCard({ lead }: { lead: LeadDetail }) {
   const user = useUser()
+  const catalogs = useCatalogs()
+  const save = useLeadMutation((assignedToId: string) =>
+    api<LeadDetail>(`/leads/${lead.code}`, { method: 'PATCH', json: { assignedToId } }),
+  )
+  // El API solo deja a los vendedores asignarse a si mismos, asi que a ellos se les muestra sin selector.
+  const canReassign = lead.canEdit && ROLES_WITH_GLOBAL_SCOPE.includes(user.role)
+
+  return (
+    <Card className={cn('shrink-0', !lead.assignedTo && 'border-amber-200 ring-1 ring-amber-100')}>
+      <CardContent className="py-3">
+        <div className="flex items-center gap-3">
+          <CardTitle className="flex shrink-0 items-center gap-2">
+            <UserRound className={cn('size-4', lead.assignedTo ? 'text-brand-500' : 'text-amber-500')} />
+            Responsable
+          </CardTitle>
+          <div className="flex min-w-0 flex-1 justify-end">
+            {canReassign ? (
+              <NativeSelect
+                aria-label="Responsable"
+                className={cn('h-8', !lead.assignedTo && 'border-amber-400')}
+                value={lead.assignedTo?.id ?? ''}
+                disabled={save.isPending}
+                onChange={async (e) => {
+                  const name = e.target.selectedOptions[0]?.text
+                  try {
+                    await save.mutateAsync(e.target.value)
+                    toast.success(`Lead asignado a ${name}`)
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : 'No se pudo asignar')
+                  }
+                }}
+              >
+                {!lead.assignedTo && (
+                  <option value="" disabled>
+                    Sin asignar
+                  </option>
+                )}
+                {(catalogs.data?.users ?? []).map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            ) : lead.assignedTo ? (
+              <PersonChip name={lead.assignedTo.name} />
+            ) : (
+              <span className="text-sm font-medium text-amber-700">Sin asignar</span>
+            )}
+          </div>
+        </div>
+        {canReassign && (
+          <p className="mt-1.5 text-xs text-stone-500">
+            {lead.assignedTo ? 'Al cambiarlo se le avisa al nuevo responsable.' : 'Elija quien atiende este lead.'}
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+type LeadPatch = { businessLineId?: string; productId?: string }
+
+// Linea y producto se cambian aqui mismo y se guardan al elegir, sin pasar por Editar.
+function DetailCard({ lead }: { lead: LeadDetail }) {
   const catalogs = useCatalogs()
   const save = useLeadMutation((patch: LeadPatch) =>
     api<LeadDetail>(`/leads/${lead.code}`, { method: 'PATCH', json: patch }),
   )
-  // El API solo deja a los vendedores asignarse a si mismos, asi que a ellos se les muestra sin selector.
-  const canReassign = lead.canEdit && ROLES_WITH_GLOBAL_SCOPE.includes(user.role)
   const lineId = lead.businessLine.id
   const productId = lead.product?.id ?? ''
   // Lo inactivo no se ofrece, pero se conserva lo que el lead ya tiene para que el selector no quede en blanco.
@@ -393,11 +453,9 @@ function DetailCard({ lead }: { lead: LeadDetail }) {
   }
 
   return (
-    <Card className={cn(!lead.assignedTo && 'border-amber-200 ring-1 ring-amber-100')}>
-      <CardHeader className="pt-4">
-        <CardTitle>Detalle</CardTitle>
-      </CardHeader>
-      <CardContent className="pt-1 pb-0">
+    <Card className="shrink-0">
+      <CardContent className="pt-2 pb-0">
+        <h2 className="sr-only">Detalle</h2>
         <dl className="divide-y divide-stone-100">
           <Info label="Linea de negocio">
             {lead.canEdit ? (
@@ -438,33 +496,6 @@ function DetailCard({ lead }: { lead: LeadDetail }) {
               </NativeSelect>
             ) : (
               lead.product?.name
-            )}
-          </Info>
-          <Info label="Responsable">
-            {canReassign ? (
-              <NativeSelect
-                aria-label="Responsable"
-                className={cn('h-8', !lead.assignedTo && 'border-amber-400')}
-                value={lead.assignedTo?.id ?? ''}
-                title="Al cambiarlo se le avisa al nuevo responsable"
-                disabled={save.isPending}
-                onChange={(e) => change({ assignedToId: e.target.value }, `Lead asignado a ${e.target.selectedOptions[0]?.text}`)}
-              >
-                {!lead.assignedTo && (
-                  <option value="" disabled>
-                    Sin asignar
-                  </option>
-                )}
-                {(catalogs.data?.users ?? []).map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                  </option>
-                ))}
-              </NativeSelect>
-            ) : lead.assignedTo ? (
-              <PersonChip name={lead.assignedTo.name} />
-            ) : (
-              <span className="font-medium text-amber-700">Sin asignar</span>
             )}
           </Info>
           <Info label="Correo">{lead.email && <span className="break-all">{lead.email}</span>}</Info>
@@ -636,8 +667,9 @@ export function LeadDetailPage() {
             </Card>
           </div>
 
-          <div className="flex flex-col gap-3 lg:min-h-0 lg:overflow-y-auto">
+          <div className="flex flex-col gap-2.5 lg:min-h-0 lg:overflow-y-auto">
             <NextActionCard key={`${l.nextAction}-${l.nextActionAt}`} lead={l} />
+            <AssigneeCard lead={l} />
             <DetailCard lead={l} />
           </div>
         </div>
