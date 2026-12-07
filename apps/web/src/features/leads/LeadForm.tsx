@@ -163,7 +163,7 @@ export function LeadForm({ lead }: { lead?: LeadDetail }) {
                     'flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500/40',
                     selected
                       ? 'border-brand-500 bg-brand-50 font-medium text-brand-800'
-                      : 'border-stone-200 bg-white text-stone-700 hover:border-stone-300 hover:bg-stone-50',
+                      : 'border-stone-200 bg-surface text-stone-700 hover:border-stone-300 hover:bg-stone-50',
                     errors.channel && !selected && 'border-red-200',
                   )}
                 >

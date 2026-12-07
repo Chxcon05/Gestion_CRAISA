@@ -111,7 +111,7 @@ export function CalendarView({ filters, update }: { filters: Filters; update: (p
               {cells.map((day, i) => {
                 const items = day ? (byDay.get(day) ?? []) : []
                 return (
-                  <div key={day ?? `blank-${i}`} className={cn('min-h-28 bg-white p-1.5', !day && 'bg-stone-50/60')}>
+                  <div key={day ?? `blank-${i}`} className={cn('min-h-28 bg-surface p-1.5', !day && 'bg-stone-50/60')}>
                     {day && (
                       <>
                         <span

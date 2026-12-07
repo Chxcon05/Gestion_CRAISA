@@ -21,7 +21,7 @@ export function ViewSwitch({ value, onChange }: { value: LeadsView; onChange: (v
           onClick={() => onChange(v.value)}
           className={cn(
             'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-sm font-medium transition-colors [&_svg]:size-4',
-            value === v.value ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-500 hover:text-stone-800',
+            value === v.value ? 'bg-surface text-stone-900 shadow-xs' : 'text-stone-500 hover:text-stone-800',
           )}
         >
           <v.icon aria-hidden />

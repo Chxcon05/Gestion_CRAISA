@@ -21,7 +21,7 @@ function BoardCard({ lead, onMove }: { lead: LeadListItem; onMove: Move }) {
   const open = !CLOSED_STATUSES.includes(lead.status)
   const overdue = open && Boolean(lead.nextActionAt) && lead.nextActionAt! < todayIso()
   return (
-    <article className="rounded-lg border border-stone-200 bg-white shadow-xs">
+    <article className="rounded-lg border border-stone-200 bg-surface shadow-xs">
       <div
         draggable
         onDragStart={(e) => {
@@ -142,7 +142,7 @@ export function BoardView({ filters }: { filters: Filters }) {
             <h3 className="flex items-center gap-2 px-3 py-2.5 text-sm font-semibold text-stone-800">
               <span className={cn('size-2 rounded-full', STATUS_STYLES[col.status].dot)} aria-hidden />
               {STATUS_LABELS[col.status]}
-              <span className="ml-auto rounded-md bg-white px-1.5 py-0.5 text-[11px] font-semibold text-stone-500 tabular-nums">
+              <span className="ml-auto rounded-md bg-surface px-1.5 py-0.5 text-[11px] font-semibold text-stone-500 tabular-nums">
                 {formatNumber(col.total)}
               </span>
             </h3>

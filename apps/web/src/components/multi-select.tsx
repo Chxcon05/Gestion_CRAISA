@@ -24,7 +24,7 @@ export function MultiSelect({ label, options, value, onChange }: MultiSelectProp
           'inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm whitespace-nowrap shadow-xs transition-colors',
           active
             ? 'border-brand-200 bg-brand-50 text-brand-800'
-            : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-50',
+            : 'border-stone-300 bg-surface text-stone-700 hover:bg-stone-50',
         )}
       >
         {label}
@@ -34,7 +34,7 @@ export function MultiSelect({ label, options, value, onChange }: MultiSelectProp
         <ChevronDown className="size-4 text-stone-400" />
       </P.Trigger>
       <P.Portal>
-        <P.Content align="start" sideOffset={6} className="z-50 w-60 rounded-lg border border-stone-200 bg-white p-1 shadow-lg">
+        <P.Content align="start" sideOffset={6} className="z-50 w-60 rounded-lg border border-stone-200 bg-surface p-1 shadow-lg">
           <fieldset className="max-h-72 overflow-y-auto">
             <legend className="sr-only">{label}</legend>
             {options.map((o) => {
@@ -49,7 +49,7 @@ export function MultiSelect({ label, options, value, onChange }: MultiSelectProp
                     aria-hidden
                     className={cn(
                       'flex size-4 items-center justify-center rounded border peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500/40',
-                      checked ? 'border-brand-700 bg-brand-700 text-white' : 'border-stone-300 bg-white',
+                      checked ? 'border-brand-700 bg-brand-700 text-white' : 'border-stone-300 bg-surface',
                     )}
                   >
                     {checked && <Check className="size-3" strokeWidth={3} />}

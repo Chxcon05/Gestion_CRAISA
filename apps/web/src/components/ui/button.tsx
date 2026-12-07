@@ -9,7 +9,7 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary: 'bg-brand-700 text-white hover:bg-brand-800 active:bg-brand-900',
-        secondary: 'border border-stone-200 bg-white text-stone-800 hover:border-stone-300 hover:bg-stone-50',
+        secondary: 'border border-stone-200 bg-surface text-stone-800 hover:border-stone-300 hover:bg-stone-50',
         ghost: 'text-stone-600 hover:bg-stone-100 hover:text-stone-900',
         danger: 'bg-red-700 text-white shadow-xs hover:bg-red-800',
         link: 'text-brand-700 underline-offset-4 hover:underline',

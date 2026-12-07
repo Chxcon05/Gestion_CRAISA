@@ -24,6 +24,129 @@
   --color-lime-ink: #4d7c0f;
   --color-lime-soft: #eef7e0;
   --color-canvas: #faf9f7;
+  /* Fondo de tarjetas y campos. No se usa bg-white: en modo oscuro la superficie cambia y text-white no. */
+  --color-surface: #ffffff;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Modo oscuro: en vez de un dark: en cada componente se redefine la paleta. La escala stone se invierte
+   (el texto 900 pasa a claro y los fondos 50-200 a oscuros), y en cada color los tonos de fondo (50-300)
+   se oscurecen y los de texto (700-950) se aclaran. brand-700 y red-700 quedan en un tono medio porque
+   son a la vez fondo de boton con texto blanco y color de texto. */
+.dark {
+  color-scheme: dark;
+  --color-canvas: #141312;
+  --color-surface: #1c1a19;
+
+  --color-stone-50: #232120;
+  --color-stone-100: #2a2826;
+  --color-stone-200: #363331;
+  --color-stone-300: #48443f;
+  --color-stone-400: #847e78;
+  --color-stone-500: #a29c95;
+  --color-stone-600: #bdb7b0;
+  --color-stone-700: #d3cec8;
+  --color-stone-800: #e4e0db;
+  --color-stone-900: #f1eeea;
+  --color-stone-950: #faf8f5;
+
+  --color-brand-50: #1e2531;
+  --color-brand-100: #1f2b3f;
+  --color-brand-200: #213553;
+  --color-brand-300: #23416e;
+  --color-brand-500: #4a82d6;
+  --color-brand-600: #3a75cc;
+  --color-brand-700: #3b78d4;
+  --color-brand-800: #7aa6e6;
+  --color-brand-900: #b3cdf1;
+  --color-brand-950: #d9e6f8;
+
+  --color-lime-ink: #a3d468;
+  --color-lime-soft: #2b331d;
+
+  --color-red-50: #3a201f;
+  --color-red-100: #4a2322;
+  --color-red-200: #642828;
+  --color-red-300: #862f2e;
+  --color-red-600: #e5534b;
+  --color-red-700: #e5484d;
+  --color-red-800: #f87171;
+  --color-red-900: #fee2e2;
+  --color-red-950: #fef2f2;
+  --color-amber-50: #3a2c17;
+  --color-amber-100: #4c3716;
+  --color-amber-200: #664714;
+  --color-amber-300: #885c12;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+  --color-amber-950: #fffbeb;
+  --color-emerald-50: #1a3028;
+  --color-emerald-100: #193d30;
+  --color-emerald-200: #18503c;
+  --color-emerald-300: #166a4d;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-emerald-900: #d1fae5;
+  --color-emerald-950: #ecfdf5;
+  --color-sky-50: #1a2d36;
+  --color-sky-100: #193947;
+  --color-sky-200: #174960;
+  --color-sky-300: #156081;
+  --color-sky-700: #7dd3fc;
+  --color-sky-800: #bae6fd;
+  --color-sky-900: #e0f2fe;
+  --color-sky-950: #f0f9ff;
+  --color-indigo-50: #262537;
+  --color-indigo-100: #2c2b49;
+  --color-indigo-200: #343462;
+  --color-indigo-300: #404085;
+  --color-indigo-700: #a5b4fc;
+  --color-indigo-800: #c7d2fe;
+  --color-indigo-900: #e0e7ff;
+  --color-indigo-950: #eef2ff;
+  --color-teal-50: #1b302d;
+  --color-teal-100: #1a3d38;
+  --color-teal-200: #195049;
+  --color-teal-300: #186960;
+  --color-teal-700: #5eead4;
+  --color-teal-800: #99f6e4;
+  --color-teal-900: #ccfbf1;
+  --color-teal-950: #f0fdfa;
+  --color-blue-50: #202938;
+  --color-blue-100: #23314a;
+  --color-blue-200: #273d64;
+  --color-blue-300: #2c4e88;
+  --color-blue-700: #93c5fd;
+  --color-blue-800: #bfdbfe;
+  --color-blue-900: #dbeafe;
+  --color-blue-950: #eff6ff;
+  --color-rose-50: #3a1f23;
+  --color-rose-100: #4c2228;
+  --color-rose-200: #652730;
+  --color-rose-300: #882c3c;
+  --color-rose-700: #fda4af;
+  --color-rose-800: #fecdd3;
+  --color-rose-900: #ffe4e6;
+  --color-rose-950: #fff1f2;
+  --color-orange-50: #3b2619;
+  --color-orange-100: #4d2e18;
+  --color-orange-200: #673818;
+  --color-orange-300: #8a4618;
+  --color-orange-700: #fdba74;
+  --color-orange-800: #fed7aa;
+  --color-orange-900: #ffedd5;
+  --color-orange-950: #fff7ed;
+}
+
+/* Las graficas traen sus grises como atributo SVG, que no lee variables; el CSS si les gana. */
+.dark .recharts-cartesian-grid line {
+  stroke: var(--color-stone-200);
+}
+.dark .recharts-tooltip-cursor,
+.dark .recharts-line-curve {
+  stroke: var(--color-stone-300);
 }
 
 @layer base {

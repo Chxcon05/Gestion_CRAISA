@@ -17,10 +17,10 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>
-        <D.Overlay className="fixed inset-0 z-50 bg-stone-950/50 data-[state=open]:animate-in" />
+        <D.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-in" />
         <D.Content
           className={cn(
-            'fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl border border-stone-200 bg-white shadow-xl focus:outline-none',
+            'fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl border border-stone-200 bg-surface shadow-xl focus:outline-none',
             className,
           )}
         >
@@ -49,8 +49,8 @@ export function Sheet({ open, onOpenChange, children }: { open: boolean; onOpenC
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>
-        <D.Overlay className="fixed inset-0 z-50 bg-stone-950/50" />
-        <D.Content className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-white shadow-xl focus:outline-none">
+        <D.Overlay className="fixed inset-0 z-50 bg-black/50" />
+        <D.Content className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-surface shadow-xl focus:outline-none">
           <D.Title className="sr-only">Menu de navegacion</D.Title>
           <D.Description className="sr-only">Secciones del sistema</D.Description>
           {children}

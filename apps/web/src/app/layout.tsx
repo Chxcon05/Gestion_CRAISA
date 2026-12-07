@@ -7,6 +7,7 @@ import { useLogout, useUser } from './auth'
 import { Avatar } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { Sheet } from '@/components/ui/dialog'
+import { ThemeToggle } from '@/components/theme'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
 import { NotificationsBell, useNotifications } from '@/features/notifications/NotificationsBell'
 
@@ -26,7 +27,7 @@ export function Logo({ className }: { className?: string }) {
   // El archivo trae el sello Carbono Neutral a la derecha; se recorta para mostrar solo la marca.
   return (
     <span className={cn('block h-8 w-[5.7rem] overflow-hidden', className)}>
-      <img src="/logo-craisa.png" alt="CRAISA" className="h-full max-w-none" />
+      <img src="/logo-craisa.png" alt="CRAISA" className="h-full max-w-none dark:brightness-0 dark:invert" />
     </span>
   )
 }
@@ -138,10 +139,10 @@ function GlobalSearch({ onDone }: { onDone?: () => void }) {
           onChange={(e) => setQ(e.target.value)}
           placeholder="Buscar leads..."
           aria-label="Buscar leads"
-          className="h-9 w-full rounded-lg border border-transparent bg-stone-100 pr-14 pl-9 text-sm placeholder:text-stone-400 focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-600/20 focus:outline-none"
+          className="h-9 w-full rounded-lg border border-transparent bg-stone-100 pr-14 pl-9 text-sm placeholder:text-stone-400 focus:border-brand-600 focus:bg-surface focus:ring-2 focus:ring-brand-600/20 focus:outline-none"
         />
         {!onDone && (
-          <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-stone-200 bg-white px-1.5 py-0.5 font-sans text-[10px] text-stone-400 xl:block">
+          <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-stone-200 bg-surface px-1.5 py-0.5 font-sans text-[10px] text-stone-400 xl:block">
             Ctrl K
           </kbd>
         )}
@@ -183,8 +184,8 @@ export function AppLayout() {
         <MobileNav onNavigate={() => setOpen(false)} />
       </Sheet>
 
-      <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:gap-8 lg:px-8">
+      <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-surface/90 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:gap-6 lg:px-8">
           <Button variant="ghost" size="icon" className="-ml-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Abrir menu">
             <MenuIcon className="size-5" />
           </Button>
@@ -202,7 +203,11 @@ export function AppLayout() {
               <span className="max-sm:sr-only">Nuevo lead</span>
             </Link>
           </Button>
-          <NotificationsBell className="flex size-9 items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900" />
+          {/* Juntos y sin el gap de la barra: un hueco mas le quitaba ancho al buscador. */}
+          <div className="flex items-center">
+            <ThemeToggle className="flex size-9 items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900" />
+            <NotificationsBell className="flex size-9 items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900" />
+          </div>
           <UserMenu />
         </div>
       </header>

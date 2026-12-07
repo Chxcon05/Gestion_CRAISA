@@ -173,7 +173,7 @@ function DateRangeFilter({ filters, update }: { filters: Filters; update: Update
       <P.Trigger
         className={cn(
           'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm whitespace-nowrap shadow-xs transition-colors',
-          active ? 'border-brand-200 bg-brand-50 text-brand-800' : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-50',
+          active ? 'border-brand-200 bg-brand-50 text-brand-800' : 'border-stone-300 bg-surface text-stone-700 hover:bg-stone-50',
         )}
       >
         <CalendarRange className="size-4 text-stone-400" />
@@ -181,7 +181,7 @@ function DateRangeFilter({ filters, update }: { filters: Filters; update: Update
         <ChevronDown className="size-4 text-stone-400" />
       </P.Trigger>
       <P.Portal>
-        <P.Content align="start" sideOffset={6} className="z-50 w-72 rounded-lg border border-stone-200 bg-white p-3 shadow-lg">
+        <P.Content align="start" sideOffset={6} className="z-50 w-72 rounded-lg border border-stone-200 bg-surface p-3 shadow-lg">
           <div className="flex flex-wrap gap-1.5">
             {presets.map((p) => {
               const on = filters.from === p.from && filters.to === today
@@ -247,9 +247,9 @@ function DateRangeFilter({ filters, update }: { filters: Filters; update: Update
 }
 
 const FOLLOW_UP = [
-  { key: 'overdue', label: 'Vencidas', icon: AlertTriangle, active: 'bg-white text-red-700 shadow-sm ring-1 ring-red-200' },
-  { key: 'today', label: 'Para hoy', icon: CalendarCheck, active: 'bg-white text-amber-800 shadow-sm ring-1 ring-amber-200' },
-  { key: 'week', label: 'Esta semana', icon: CalendarDays, active: 'bg-white text-brand-800 shadow-sm ring-1 ring-brand-200' },
+  { key: 'overdue', label: 'Vencidas', icon: AlertTriangle, active: 'bg-surface text-red-700 shadow-sm ring-1 ring-red-200' },
+  { key: 'today', label: 'Para hoy', icon: CalendarCheck, active: 'bg-surface text-amber-800 shadow-sm ring-1 ring-amber-200' },
+  { key: 'week', label: 'Esta semana', icon: CalendarDays, active: 'bg-surface text-brand-800 shadow-sm ring-1 ring-brand-200' },
 ] as const
 
 function FollowUpChips({ filters, update }: { filters: Filters; update: Update }) {

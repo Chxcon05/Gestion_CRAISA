@@ -11,7 +11,7 @@ export function MenuContent({ children, align = 'end' }: { children: ReactNode; 
       <M.Content
         align={align}
         sideOffset={6}
-        className="z-50 min-w-52 rounded-lg border border-stone-200 bg-white p-1 shadow-lg"
+        className="z-50 min-w-52 rounded-lg border border-stone-200 bg-surface p-1 shadow-lg"
       >
         {children}
       </M.Content>

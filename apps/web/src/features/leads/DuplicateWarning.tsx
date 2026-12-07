@@ -70,7 +70,7 @@ export function DuplicateWarning({
               <button
                 type="button"
                 onClick={() => onMerge(m)}
-                className="rounded-md border border-amber-300 bg-white px-2 py-0.5 text-xs font-medium text-amber-900 hover:bg-amber-100"
+                className="rounded-md border border-amber-300 bg-surface px-2 py-0.5 text-xs font-medium text-amber-900 hover:bg-amber-100"
               >
                 Fusionar
               </button>

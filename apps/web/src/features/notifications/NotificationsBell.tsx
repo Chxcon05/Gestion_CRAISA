@@ -88,11 +88,11 @@ export function NotificationsBell({ className }: { className?: string }) {
       <P.Trigger className={cn(className, 'relative')} aria-label={label ? `Notificaciones: ${label}` : 'Notificaciones'} title="Notificaciones">
         <Bell className="size-[18px]" />
         {unread > 0 ? (
-          <span className="absolute -top-0.5 -right-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white tabular-nums ring-2 ring-white">
+          <span className="absolute -top-0.5 -right-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white tabular-nums ring-2 ring-surface">
             {unread > 9 ? '9+' : unread}
           </span>
         ) : (
-          overdue > 0 && <span className="absolute top-1.5 right-2 size-2 rounded-full bg-red-600 ring-2 ring-white" aria-hidden />
+          overdue > 0 && <span className="absolute top-1.5 right-2 size-2 rounded-full bg-red-600 ring-2 ring-surface" aria-hidden />
         )}
       </P.Trigger>
       <P.Portal>
@@ -100,7 +100,7 @@ export function NotificationsBell({ className }: { className?: string }) {
           align="end"
           sideOffset={8}
           collisionPadding={16}
-          className="z-50 flex max-h-[min(32rem,calc(100vh-6rem))] w-[22rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-stone-200 bg-white shadow-xl focus:outline-none"
+          className="z-50 flex max-h-[min(32rem,calc(100vh-6rem))] w-[22rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-stone-200 bg-surface shadow-xl focus:outline-none"
         >
           <div className="flex items-center justify-between gap-3 border-b border-stone-100 px-4 py-3">
             <p className="text-sm font-semibold text-stone-900">Notificaciones</p>

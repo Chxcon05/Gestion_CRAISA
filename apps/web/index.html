@@ -7,6 +7,12 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preload" as="image" href="/logo-craisa.png" />
     <title>CRAISA Leads</title>
+    <!-- Antes de pintar: si el usuario eligio modo oscuro (components/theme.tsx) la pagina no destella en claro. -->
+    <script>
+      try {
+        if (localStorage.getItem('tema') === 'oscuro') document.documentElement.classList.add('dark')
+      } catch {}
+    </script>
     <!-- En linea y no en index.css: tiene que pintarse antes de que baje el CSS de la app.
          components/page-loader.tsx reusa estas clases para que el paso a React no salte. -->
     <style>
@@ -73,6 +79,18 @@
         to {
           transform: translateX(250%);
         }
+      }
+      .dark .splash {
+        background: #141312;
+      }
+      .dark .splash-track {
+        background: #1f2b3f;
+      }
+      .dark .splash-bar {
+        background: #3b78d4;
+      }
+      .dark .splash-logo img {
+        filter: brightness(0) invert(1);
       }
       @media (prefers-reduced-motion: reduce) {
         .splash-logo,

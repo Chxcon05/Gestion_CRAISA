@@ -84,7 +84,7 @@ export function ResponseCard({ data, showSellers }: { data: DashboardData['respo
               onClick={() => setView(key)}
               className={cn(
                 'rounded-md px-3 py-1 text-xs font-medium',
-                view === key ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500 hover:text-stone-900',
+                view === key ? 'bg-surface text-stone-900 shadow-sm' : 'text-stone-500 hover:text-stone-900',
               )}
             >
               {label}

@@ -23,7 +23,7 @@ const DEMO_ACCOUNTS: { email: string; name: string; role: Role }[] = [
 const DEMO_PASSWORD = 'Craisa2026!'
 
 const inputClass =
-  'h-10 w-full rounded-md border border-stone-300 bg-white pr-3 pl-10 text-sm text-stone-900 shadow-xs placeholder:text-stone-400 transition-colors focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 focus:outline-none aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-red-500/15'
+  'h-10 w-full rounded-md border border-stone-300 bg-surface pr-3 pl-10 text-sm text-stone-900 shadow-xs placeholder:text-stone-400 transition-colors focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 focus:outline-none aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-red-500/15'
 
 // Mismos tonos que el embudo del tablero: azul para las etapas abiertas y verde de la marca para el cierre.
 const FUNNEL_PREVIEW = [
@@ -38,7 +38,7 @@ const FUNNEL_PREVIEW = [
 function ProductPreview() {
   return (
     <div aria-hidden className="relative mx-auto h-[23rem] w-full max-w-[30rem] select-none">
-      <div className="absolute top-0 left-0 w-[17rem] rounded-xl bg-white p-5 shadow-2xl shadow-brand-950/40">
+      <div className="absolute top-0 left-0 w-[17rem] rounded-xl bg-surface p-5 shadow-2xl shadow-brand-950/40">
         <p className="text-xs font-medium text-stone-500">Embudo comercial</p>
         <div className="mt-3 space-y-2.5">
           {FUNNEL_PREVIEW.map((f) => (
@@ -52,7 +52,7 @@ function ProductPreview() {
         </div>
       </div>
 
-      <div className="absolute top-8 right-0 w-[12.5rem] rounded-xl bg-white p-4 shadow-2xl shadow-brand-950/40">
+      <div className="absolute top-8 right-0 w-[12.5rem] rounded-xl bg-surface p-4 shadow-2xl shadow-brand-950/40">
         <div className="flex items-center justify-between">
           <p className="text-xs font-medium text-stone-500">Tasa de cierre</p>
           <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">+4,2</span>
@@ -69,7 +69,7 @@ function ProductPreview() {
         </svg>
       </div>
 
-      <div className="absolute right-6 bottom-0 left-10 rounded-xl bg-white p-4 shadow-2xl shadow-brand-950/40">
+      <div className="absolute right-6 bottom-0 left-10 rounded-xl bg-surface p-4 shadow-2xl shadow-brand-950/40">
         <div className="flex items-center gap-3">
           <Avatar name="Ana Rodriguez" className="size-10 text-xs" />
           <div className="min-w-0 flex-1">
@@ -119,7 +119,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-screen bg-white lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+    <div className="grid min-h-screen bg-surface lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="flex flex-col px-6 py-8 sm:px-12 lg:px-16">
         <Logo className="h-9 w-[6.3rem]" />
 

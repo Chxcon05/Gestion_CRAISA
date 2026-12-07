@@ -76,7 +76,7 @@ function Stepper({ lead, onPick }: { lead: LeadDetail; onPick: (s: LeadStatus) =
                       ? 'border-brand-700 bg-brand-700 text-white ring-3 ring-brand-100'
                       : done
                         ? 'border-brand-600 bg-brand-600 text-white'
-                        : 'border-stone-200 bg-white text-stone-400 hover:border-brand-300 hover:text-brand-600',
+                        : 'border-stone-200 bg-surface text-stone-400 hover:border-brand-300 hover:text-brand-600',
                   )}
                 >
                   {done ? <Check className="size-4" strokeWidth={3} /> : i + 1}
@@ -108,7 +108,7 @@ function Stepper({ lead, onPick }: { lead: LeadDetail; onPick: (s: LeadStatus) =
         className={cn(
           'inline-flex items-center justify-center gap-1.5 self-start rounded-full border px-3 py-1.5 text-xs font-medium disabled:cursor-default lg:self-center',
           lost
-            ? 'border-stone-600 bg-stone-600 text-white'
+            ? 'border-stone-600 bg-stone-600 text-white dark:border-stone-300 dark:bg-stone-300'
             : 'border-stone-200 text-stone-500 hover:border-stone-300 hover:bg-stone-50',
         )}
       >
@@ -127,7 +127,7 @@ function whatsappUrl(phone: string) {
 
 // Solo icono, con el nombre en aria-label y title: con texto, la cabecera pasaba a dos filas.
 const contactAction =
-  'inline-flex size-9 items-center justify-center rounded-full border border-stone-200 bg-white transition-colors hover:border-stone-300 hover:bg-stone-50'
+  'inline-flex size-9 items-center justify-center rounded-full border border-stone-200 bg-surface transition-colors hover:border-stone-300 hover:bg-stone-50'
 
 function ContactActions({ lead }: { lead: LeadDetail }) {
   return (
@@ -207,7 +207,7 @@ function NoteForm({ lead }: { lead: LeadDetail }) {
           toast.error(err instanceof Error ? err.message : 'No se pudo guardar la nota')
         }
       }}
-      className="rounded-xl border border-stone-200 bg-stone-50/60 px-3 py-2 focus-within:border-brand-600 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-600/20"
+      className="rounded-xl border border-stone-200 bg-stone-50/60 px-3 py-2 focus-within:border-brand-600 focus-within:bg-surface focus-within:ring-2 focus-within:ring-brand-600/20"
     >
       <label htmlFor="note" className="sr-only">
         Nota de gestion
@@ -241,7 +241,7 @@ function NoteForm({ lead }: { lead: LeadDetail }) {
                 type="button"
                 onClick={() => setImages((prev) => prev.filter((_, j) => j !== i))}
                 aria-label={`Quitar captura ${i + 1}`}
-                className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-stone-700 text-white hover:bg-stone-900"
+                className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-stone-700 text-white hover:bg-stone-900 dark:bg-stone-300 dark:hover:bg-stone-400"
               >
                 <X className="size-3" />
               </button>
@@ -622,7 +622,7 @@ export function LeadDetailPage() {
           <div className="border-t border-stone-100 bg-stone-50/50 px-5 py-3 sm:px-6">
             <Stepper lead={l} onPick={openStatus} />
             {l.status === 'PERDIDO' && l.lossReason && (
-              <p className="mt-3 rounded-md bg-white px-3 py-2 text-sm text-stone-600 ring-1 ring-stone-200">
+              <p className="mt-3 rounded-md bg-surface px-3 py-2 text-sm text-stone-600 ring-1 ring-stone-200">
                 <span className="font-medium">Motivo de perdida:</span> {l.lossReason}
               </p>
             )}

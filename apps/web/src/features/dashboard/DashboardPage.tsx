@@ -95,7 +95,7 @@ function Delta({ value, unit = '%', inverse }: { value: number | null; unit?: st
 // En vez de un icono decorativo, cada cifra lleva un trazo con datos: la tendencia o la proporcion que la explica.
 function KpiCard(props: { label: string; value: string; delta?: ReactNode; hint: string; visual: ReactNode }) {
   return (
-    <div className="flex flex-col bg-white p-5 sm:p-6">
+    <div className="flex flex-col bg-surface p-5 sm:p-6">
       <h3 className="min-w-0 text-sm leading-snug font-medium text-stone-500 sm:truncate">{props.label}</h3>
       <div className="mt-3 flex flex-wrap items-center gap-2.5">
         <span className="font-display text-[2rem] leading-none font-semibold tracking-tight text-stone-900 tabular-nums sm:text-[2.5rem]">
@@ -190,7 +190,7 @@ function ChartTooltip({ active, payload, label }: { active?: boolean; payload?: 
   const now = payload.find((p) => p.dataKey === 'count')?.value ?? 0
   const before = payload.find((p) => p.dataKey === 'prev')?.value
   return (
-    <div className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs shadow-lg">
+    <div className="rounded-lg border border-stone-200 bg-surface px-3 py-2 text-xs shadow-lg">
       <p className="font-medium text-stone-900">{label}</p>
       <p className="text-stone-600 tabular-nums">{plural(now, 'lead', 'leads')}</p>
       {before !== undefined && <p className="text-stone-400 tabular-nums">Periodo anterior: {formatNumber(before)}</p>}
@@ -276,6 +276,7 @@ function WinGauge({ rate, won, closed, onShow }: { rate: number; won: number; cl
                 x2={120 + 112 * Math.cos(a)}
                 y2={122 - 112 * Math.sin(a)}
                 stroke={on ? LIME : '#e7e5e4'}
+                className={on ? undefined : 'stroke-stone-200'}
                 strokeOpacity={on ? 0.4 + 0.6 * (i / Math.max(1, filled - 1)) : 1}
                 strokeWidth={5}
                 strokeLinecap="round"
@@ -301,7 +302,7 @@ function Funnel({ data, onPick }: { data: CountItem<LeadStatus>[]; onPick: (s: L
   const total = data.reduce((a, d) => a + d.count, 0)
   const max = Math.max(1, ...data.map((d) => d.count))
   // Un solo tono para las etapas abiertas; el color se reserva para el resultado (ganado o perdido).
-  const color = (s: LeadStatus) => (s === 'GANADO' ? LIME : s === 'PERDIDO' ? '#d6d3d1' : BRAND)
+  const color = (s: LeadStatus) => (s === 'GANADO' ? LIME : s === 'PERDIDO' ? 'var(--color-stone-300)' : BRAND)
   const row = (d: CountItem<LeadStatus>) => {
     const pct = total ? Math.round((d.count / total) * 100) : 0
     return (
@@ -400,7 +401,7 @@ function Agenda({ items }: { items: DashboardData['upcoming'] }) {
               <span
                 className={cn(
                   'flex w-11 shrink-0 flex-col items-center rounded-lg border py-1.5 leading-none',
-                  overdue ? 'border-red-200 bg-red-50 text-red-700' : isToday ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-stone-200 bg-white text-stone-700',
+                  overdue ? 'border-red-200 bg-red-50 text-red-700' : isToday ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-stone-200 bg-surface text-stone-700',
                 )}
               >
                 <span className="text-[10px] font-medium uppercase">
@@ -446,7 +447,7 @@ function PeriodPicker(props: {
             onClick={() => setPreset(p.key)}
             className={cn(
               'shrink-0 rounded-md px-3 py-1 text-[13px] font-medium whitespace-nowrap transition-colors',
-              preset === p.key ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500 hover:text-stone-900',
+              preset === p.key ? 'bg-surface text-stone-900 shadow-sm' : 'text-stone-500 hover:text-stone-900',
             )}
           >
             {p.label}
