@@ -207,7 +207,7 @@ function NoteForm({ lead }: { lead: LeadDetail }) {
           toast.error(err instanceof Error ? err.message : 'No se pudo guardar la nota')
         }
       }}
-      className="rounded-xl border border-stone-200 bg-stone-50/60 p-3 focus-within:border-brand-600 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-600/20"
+      className="rounded-xl border border-stone-200 bg-stone-50/60 px-3 py-2 focus-within:border-brand-600 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-600/20"
     >
       <label htmlFor="note" className="sr-only">
         Nota de gestion
@@ -649,18 +649,20 @@ export function LeadDetailPage() {
               </CardContent>
             </Card>
 
-            <Card className="flex flex-col lg:min-h-0 lg:flex-1">
-              <CardHeader>
+            {/* Sin flex-1: con pocos registros la tarjeta mide lo que su contenido en vez de estirarse hasta
+                abajo, y con muchos se encoge hasta el borde y el historial se desplaza por dentro. */}
+            <Card className="flex flex-col lg:min-h-0">
+              <CardHeader className="pt-4">
                 <CardTitle>Bitacora de gestion</CardTitle>
                 <span className="text-xs text-stone-500">{l.interactions.length} registros</span>
               </CardHeader>
-              <CardContent className="flex flex-col gap-4 lg:min-h-0 lg:flex-1">
+              <CardContent className="flex flex-col gap-3 pt-2 lg:min-h-0">
                 {l.canEdit && (
                   <div className="shrink-0">
                     <NoteForm lead={l} />
                   </div>
                 )}
-                <div className="lg:-mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3">
+                <div className="lg:-mr-3 lg:min-h-0 lg:overflow-y-auto lg:pr-3">
                   <Timeline items={l.interactions} />
                 </div>
               </CardContent>
