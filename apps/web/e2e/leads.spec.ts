@@ -49,6 +49,14 @@ test('registra un lead, cambia su estado con nota y queda en la bitacora', async
 
   await expect(page.getByText('Primera llamada, pide cotizacion')).toBeVisible()
   await expect(page.getByText('Estado actualizado a Contactado')).toBeVisible()
+
+  // Linea y producto se cambian desde el detalle, sin pasar por Editar.
+  await page.getByLabel('Producto de interes').selectOption({ label: 'Sin especificar' })
+  await expect(page.getByText('Producto de interes actualizado')).toBeVisible()
+  await expect(page.getByLabel('Producto de interes')).toHaveValue('')
+  await page.getByLabel('Linea de negocio').selectOption({ label: 'Movimiento de Carga' })
+  await expect(page.getByText('Linea de negocio actualizada')).toBeVisible()
+  await expect(page.getByLabel('Linea de negocio')).toHaveValue(/.+/)
 })
 
 test('avisa al registrar un cliente que ya tiene un lead', async ({ page }) => {

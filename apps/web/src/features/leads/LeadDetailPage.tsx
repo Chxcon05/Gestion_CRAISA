@@ -423,6 +423,84 @@ function AssigneeCard({ lead }: { lead: LeadDetail }) {
   )
 }
 
+function InterestCard({ lead }: { lead: LeadDetail }) {
+  const catalogs = useCatalogs()
+  const save = useLeadMutation((patch: { businessLineId?: string; productId?: string }) =>
+    api<LeadDetail>(`/leads/${lead.code}`, { method: 'PATCH', json: patch }),
+  )
+  const lineId = lead.businessLine.id
+  const productId = lead.product?.id ?? ''
+  // Lo inactivo no se ofrece, pero se conserva lo que el lead ya tiene para que el selector no quede en blanco.
+  const lines = (catalogs.data?.lines ?? []).filter((l) => l.active || l.id === lineId)
+  const products = (catalogs.data?.products ?? []).filter(
+    (p) => p.businessLineId === lineId && (p.active || p.id === productId),
+  )
+
+  const change = async (patch: { businessLineId?: string; productId?: string }, done: string) => {
+    try {
+      await save.mutateAsync(patch)
+      toast.success(done)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo guardar')
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Interes</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {lead.canEdit ? (
+          <>
+            <div>
+              <label htmlFor="interest-line" className="mb-1 block text-xs text-stone-500">
+                Linea de negocio
+              </label>
+              <NativeSelect
+                id="interest-line"
+                value={lineId}
+                disabled={save.isPending}
+                // El API vacia el producto al cambiar la linea: el anterior pertenece a otra.
+                onChange={(e) => change({ businessLineId: e.target.value }, 'Linea de negocio actualizada')}
+              >
+                {lines.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+            <div>
+              <label htmlFor="interest-product" className="mb-1 block text-xs text-stone-500">
+                Producto de interes
+              </label>
+              <NativeSelect
+                id="interest-product"
+                value={productId}
+                disabled={save.isPending}
+                onChange={(e) => change({ productId: e.target.value }, 'Producto de interes actualizado')}
+              >
+                <option value="">Sin especificar</option>
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+          </>
+        ) : (
+          <dl className="divide-y divide-stone-100">
+            <Info label="Linea de negocio">{lead.businessLine.name}</Info>
+            <Info label="Producto">{lead.product?.name}</Info>
+          </dl>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
 function DetailSkeleton() {
   return (
     <div className="space-y-6" aria-busy>
@@ -583,6 +661,8 @@ export function LeadDetailPage() {
 
           <AssigneeCard lead={l} />
 
+          <InterestCard lead={l} />
+
           <Card>
             <CardHeader>
               <CardTitle>Detalle</CardTitle>
@@ -594,7 +674,6 @@ export function LeadDetailPage() {
                 </Info>
                 <Info label="Telefono">{l.phone}</Info>
                 <Info label="Correo">{l.email && <span className="break-all">{l.email}</span>}</Info>
-                <Info label="Producto">{l.product?.name}</Info>
                 <Info label="Registrado por">{l.createdBy?.name}</Info>
                 <Info label="Ultima actualizacion">
                   <span title={formatDateTime(l.updatedAt)}>{relativeTime(l.updatedAt)}</span>
