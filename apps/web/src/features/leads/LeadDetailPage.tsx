@@ -7,14 +7,12 @@ import {
   Building2,
   CalendarClock,
   Check,
-  ChevronRight,
   ImagePlus,
   Mail,
   MessageCircle,
   Pencil,
   Phone,
   Trash2,
-  UserRound,
   X,
   XCircle,
 } from 'lucide-react'
@@ -37,7 +35,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
 import { Input, NativeSelect } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Avatar, ErrorState, PersonChip } from '@/components/states'
+import { ErrorState, PersonChip } from '@/components/states'
 import { StatusBadge } from '@/components/status'
 import { ChannelLabel } from '@/components/channel'
 import { useCatalogs, useLead, useLeadMutation } from './hooks'
@@ -126,28 +124,33 @@ function whatsappUrl(phone: string) {
   return `https://wa.me/${digits.length === 8 ? `506${digits}` : digits}`
 }
 
+// Solo icono, con el nombre en aria-label y title: con texto, la cabecera pasaba a dos filas.
 const contactAction =
-  'inline-flex h-9 items-center gap-2 rounded-full border border-stone-200 bg-white px-3.5 text-sm font-medium text-stone-700 transition-colors hover:border-stone-300 hover:bg-stone-50'
+  'inline-flex size-9 items-center justify-center rounded-full border border-stone-200 bg-white transition-colors hover:border-stone-300 hover:bg-stone-50'
 
 function ContactActions({ lead }: { lead: LeadDetail }) {
   return (
     <div className="flex flex-wrap gap-2">
       {lead.phone && (
         <>
-          <a href={`tel:${lead.phone}`} className={contactAction}>
+          <a href={`tel:${lead.phone}`} className={contactAction} aria-label="Llamar" title="Llamar">
             <Phone className="size-4 text-brand-600" />
-            Llamar
           </a>
-          <a href={whatsappUrl(lead.phone)} target="_blank" rel="noreferrer" className={contactAction}>
+          <a
+            href={whatsappUrl(lead.phone)}
+            target="_blank"
+            rel="noreferrer"
+            className={contactAction}
+            aria-label="WhatsApp"
+            title="WhatsApp"
+          >
             <MessageCircle className="size-4 text-emerald-600" />
-            WhatsApp
           </a>
         </>
       )}
       {lead.email && (
-        <a href={`mailto:${lead.email}`} className={contactAction}>
+        <a href={`mailto:${lead.email}`} className={contactAction} aria-label="Correo" title="Correo">
           <Mail className="size-4 text-sky-600" />
-          Correo
         </a>
       )}
     </div>
@@ -156,7 +159,7 @@ function ContactActions({ lead }: { lead: LeadDetail }) {
 
 function Info({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[8.5rem_1fr] gap-3 py-2.5 text-sm">
+    <div className="grid min-h-10 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3 py-1 text-sm">
       <dt className="text-stone-500">{label}</dt>
       <dd className="min-w-0 text-stone-900">{children || <span className="text-stone-400">-</span>}</dd>
     </div>
@@ -210,7 +213,7 @@ function NoteForm({ lead }: { lead: LeadDetail }) {
       </label>
       <textarea
         id="note"
-        rows={2}
+        rows={1}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onPaste={(e) => {
@@ -226,7 +229,7 @@ function NoteForm({ lead }: { lead: LeadDetail }) {
           void attach(Array.from(e.dataTransfer.files))
         }}
         placeholder="Registre una llamada, un correo o un acuerdo. Puede pegar capturas del chat con Ctrl+V."
-        className="w-full resize-none bg-transparent text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none"
+        className="field-sizing-content max-h-40 w-full resize-none bg-transparent text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none"
       />
       {images.length > 0 && (
         <ul className="flex flex-wrap gap-2 pt-1">
@@ -290,7 +293,7 @@ function NextActionCard({ lead }: { lead: LeadDetail }) {
 
   return (
     <Card className={cn(overdue && 'border-red-200 ring-1 ring-red-100')}>
-      <CardHeader className="items-center">
+      <CardHeader className="items-center pt-3">
         <CardTitle className="flex items-center gap-2">
           <CalendarClock className={cn('size-4', overdue ? 'text-red-500' : 'text-brand-500')} />
           Proxima accion
@@ -301,7 +304,7 @@ function NextActionCard({ lead }: { lead: LeadDetail }) {
           </Button>
         )}
       </CardHeader>
-      <CardContent>
+      <CardContent className="pt-1 pb-4">
         {editing ? (
           <form
             className="space-y-3"
@@ -361,73 +364,17 @@ function NextActionCard({ lead }: { lead: LeadDetail }) {
   )
 }
 
-function AssigneeCard({ lead }: { lead: LeadDetail }) {
+type LeadPatch = { assignedToId?: string; businessLineId?: string; productId?: string }
+
+// Responsable, linea y producto se cambian aqui mismo y se guardan al elegir, sin pasar por Editar.
+function DetailCard({ lead }: { lead: LeadDetail }) {
   const user = useUser()
   const catalogs = useCatalogs()
-  const save = useLeadMutation((assignedToId: string) =>
-    api<LeadDetail>(`/leads/${lead.code}`, { method: 'PATCH', json: { assignedToId } }),
+  const save = useLeadMutation((patch: LeadPatch) =>
+    api<LeadDetail>(`/leads/${lead.code}`, { method: 'PATCH', json: patch }),
   )
   // El API solo deja a los vendedores asignarse a si mismos, asi que a ellos se les muestra sin selector.
   const canReassign = lead.canEdit && ROLES_WITH_GLOBAL_SCOPE.includes(user.role)
-
-  return (
-    <Card className={cn(!lead.assignedTo && 'border-amber-200 ring-1 ring-amber-100')}>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <UserRound className={cn('size-4', lead.assignedTo ? 'text-brand-500' : 'text-amber-500')} />
-          Responsable
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {canReassign ? (
-          <>
-            <label htmlFor="assignee" className="sr-only">
-              Responsable
-            </label>
-            <NativeSelect
-              id="assignee"
-              value={lead.assignedTo?.id ?? ''}
-              disabled={save.isPending}
-              onChange={async (e) => {
-                const name = e.target.selectedOptions[0]?.text
-                try {
-                  await save.mutateAsync(e.target.value)
-                  toast.success(`Lead asignado a ${name}`)
-                } catch (err) {
-                  toast.error(err instanceof Error ? err.message : 'No se pudo asignar')
-                }
-              }}
-            >
-              {!lead.assignedTo && (
-                <option value="" disabled>
-                  Sin asignar
-                </option>
-              )}
-              {(catalogs.data?.users ?? []).map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name}
-                </option>
-              ))}
-            </NativeSelect>
-            <p className="mt-2 text-xs text-stone-500">
-              {lead.assignedTo ? 'Al cambiarlo se le avisa al nuevo responsable.' : 'Elija quien atiende este lead.'}
-            </p>
-          </>
-        ) : lead.assignedTo ? (
-          <PersonChip name={lead.assignedTo.name} />
-        ) : (
-          <p className="text-sm text-stone-500">Sin asignar</p>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
-function InterestCard({ lead }: { lead: LeadDetail }) {
-  const catalogs = useCatalogs()
-  const save = useLeadMutation((patch: { businessLineId?: string; productId?: string }) =>
-    api<LeadDetail>(`/leads/${lead.code}`, { method: 'PATCH', json: patch }),
-  )
   const lineId = lead.businessLine.id
   const productId = lead.product?.id ?? ''
   // Lo inactivo no se ofrece, pero se conserva lo que el lead ya tiene para que el selector no quede en blanco.
@@ -436,7 +383,7 @@ function InterestCard({ lead }: { lead: LeadDetail }) {
     (p) => p.businessLineId === lineId && (p.active || p.id === productId),
   )
 
-  const change = async (patch: { businessLineId?: string; productId?: string }, done: string) => {
+  const change = async (patch: LeadPatch, done: string) => {
     try {
       await save.mutateAsync(patch)
       toast.success(done)
@@ -446,19 +393,17 @@ function InterestCard({ lead }: { lead: LeadDetail }) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Interes</CardTitle>
+    <Card className={cn(!lead.assignedTo && 'border-amber-200 ring-1 ring-amber-100')}>
+      <CardHeader className="pt-4">
+        <CardTitle>Detalle</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3">
-        {lead.canEdit ? (
-          <>
-            <div>
-              <label htmlFor="interest-line" className="mb-1 block text-xs text-stone-500">
-                Linea de negocio
-              </label>
+      <CardContent className="pt-1 pb-0">
+        <dl className="divide-y divide-stone-100">
+          <Info label="Linea de negocio">
+            {lead.canEdit ? (
               <NativeSelect
-                id="interest-line"
+                aria-label="Linea de negocio"
+                className="h-8"
                 value={lineId}
                 disabled={save.isPending}
                 // El API vacia el producto al cambiar la linea: el anterior pertenece a otra.
@@ -470,14 +415,17 @@ function InterestCard({ lead }: { lead: LeadDetail }) {
                   </option>
                 ))}
               </NativeSelect>
-            </div>
-            <div>
-              <label htmlFor="interest-product" className="mb-1 block text-xs text-stone-500">
-                Producto de interes
-              </label>
+            ) : (
+              lead.businessLine.name
+            )}
+          </Info>
+          <Info label="Producto">
+            {lead.canEdit ? (
               <NativeSelect
-                id="interest-product"
+                aria-label="Producto de interes"
+                className="h-8"
                 value={productId}
+                title={lead.product?.name}
                 disabled={save.isPending}
                 onChange={(e) => change({ productId: e.target.value }, 'Producto de interes actualizado')}
               >
@@ -488,14 +436,44 @@ function InterestCard({ lead }: { lead: LeadDetail }) {
                   </option>
                 ))}
               </NativeSelect>
-            </div>
-          </>
-        ) : (
-          <dl className="divide-y divide-stone-100">
-            <Info label="Linea de negocio">{lead.businessLine.name}</Info>
-            <Info label="Producto">{lead.product?.name}</Info>
-          </dl>
-        )}
+            ) : (
+              lead.product?.name
+            )}
+          </Info>
+          <Info label="Responsable">
+            {canReassign ? (
+              <NativeSelect
+                aria-label="Responsable"
+                className={cn('h-8', !lead.assignedTo && 'border-amber-400')}
+                value={lead.assignedTo?.id ?? ''}
+                title="Al cambiarlo se le avisa al nuevo responsable"
+                disabled={save.isPending}
+                onChange={(e) => change({ assignedToId: e.target.value }, `Lead asignado a ${e.target.selectedOptions[0]?.text}`)}
+              >
+                {!lead.assignedTo && (
+                  <option value="" disabled>
+                    Sin asignar
+                  </option>
+                )}
+                {(catalogs.data?.users ?? []).map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            ) : lead.assignedTo ? (
+              <PersonChip name={lead.assignedTo.name} />
+            ) : (
+              <span className="font-medium text-amber-700">Sin asignar</span>
+            )}
+          </Info>
+          <Info label="Correo">{lead.email && <span className="break-all">{lead.email}</span>}</Info>
+          <Info label="Telefono">{lead.phone}</Info>
+        </dl>
+        <p className="border-t border-stone-100 py-2.5 text-xs text-stone-500">
+          {lead.createdBy && `Registrado por ${lead.createdBy.name}, `}
+          <span title={formatDateTime(lead.updatedAt)}>actualizado {relativeTime(lead.updatedAt)}</span>
+        </p>
       </CardContent>
     </Card>
   )
@@ -556,131 +534,112 @@ export function LeadDetailPage() {
 
   return (
     <>
-      <nav aria-label="Ruta" className="mb-4 flex items-center gap-1 text-sm text-stone-500">
-        <Button variant="secondary" size="icon" className="mr-2" onClick={goBack} aria-label="Volver" title="Volver">
-          <ArrowLeft />
-        </Button>
-        <Link to="/leads" className="hover:text-stone-900">
-          Leads
-        </Link>
-        <ChevronRight className="size-3.5" />
-        <span className="font-mono text-stone-700">{l.code}</span>
-      </nav>
-
-      <Card className="mb-6 overflow-hidden">
-        <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-start lg:justify-between">
-          <div className="flex min-w-0 gap-4">
-            <Avatar name={l.contactName} className="hidden size-14 text-base sm:inline-flex" />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight text-stone-900">{l.contactName}</h1>
-                <StatusBadge status={l.status} />
-              </div>
-              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-stone-500">
-                {l.company && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <Building2 className="size-4 text-stone-400" />
-                    {l.company}
-                  </span>
-                )}
-                <ChannelLabel auto={l.autoCaptured} channel={l.channel} />
-                <span>
-                  {l.businessLine.name}
-                  {l.product && ` / ${l.product.name}`}
-                </span>
-              </p>
-              <div className="mt-4">
-                <ContactActions lead={l} />
+      {/* En escritorio la ficha ocupa justo la pantalla y lo que crece, la bitacora, se desplaza dentro de su
+          tarjeta. Los -my recortan el padding del main; 7rem + 1px son la barra superior con su borde y lo que
+          queda de ese padding. El min-h evita aplastar la bitacora en pantallas bajas. */}
+      <div className="lg:-my-4 lg:flex lg:h-[calc(100dvh-7rem-1px)] lg:min-h-[34rem] lg:flex-col">
+        <Card className="mb-4 shrink-0 overflow-hidden">
+          <div className="flex flex-col gap-4 px-5 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 items-center gap-4">
+              <Button variant="secondary" size="icon" className="shrink-0" onClick={goBack} aria-label="Volver" title="Volver">
+                <ArrowLeft />
+              </Button>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h1 className="text-2xl leading-tight font-semibold tracking-tight text-stone-900">{l.contactName}</h1>
+                  <StatusBadge status={l.status} />
+                </div>
+                <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-stone-500">
+                  <span className="font-mono text-stone-700">{l.code}</span>
+                  {l.company && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Building2 className="size-4 text-stone-400" />
+                      {l.company}
+                    </span>
+                  )}
+                  <ChannelLabel auto={l.autoCaptured} channel={l.channel} />
+                </p>
               </div>
             </div>
-          </div>
-          <div className="flex flex-wrap gap-2 lg:justify-end">
-            {l.canEdit && (
-              <>
-                <Button onClick={() => openStatus()}>Actualizar estado</Button>
-                <Button variant="secondary" asChild>
-                  <Link to={`/leads/${l.code}/editar`}>
-                    <Pencil />
-                    Editar
-                  </Link>
+            <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap lg:justify-end">
+              <ContactActions lead={l} />
+              {l.canEdit && (
+                <>
+                  <Button onClick={() => openStatus()}>Actualizar estado</Button>
+                  <Button variant="secondary" asChild>
+                    <Link to={`/leads/${l.code}/editar`}>
+                      <Pencil />
+                      Editar
+                    </Link>
+                  </Button>
+                </>
+              )}
+              {l.canDelete && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="text-stone-400 hover:bg-red-50 hover:text-red-600"
+                  onClick={() => setConfirmDelete(true)}
+                  aria-label="Eliminar lead"
+                  title="Eliminar lead"
+                >
+                  <Trash2 />
                 </Button>
-              </>
-            )}
-            {l.canDelete && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-stone-400 hover:bg-red-50 hover:text-red-600"
-                onClick={() => setConfirmDelete(true)}
-                aria-label="Eliminar lead"
-                title="Eliminar lead"
-              >
-                <Trash2 />
-              </Button>
+              )}
+            </div>
+          </div>
+          <div className="border-t border-stone-100 bg-stone-50/50 px-5 py-3 sm:px-6">
+            <Stepper lead={l} onPick={openStatus} />
+            {l.status === 'PERDIDO' && l.lossReason && (
+              <p className="mt-3 rounded-md bg-white px-3 py-2 text-sm text-stone-600 ring-1 ring-stone-200">
+                <span className="font-medium">Motivo de perdida:</span> {l.lossReason}
+              </p>
             )}
           </div>
-        </div>
-        <div className="border-t border-stone-100 bg-stone-50/50 px-5 py-6 sm:px-6">
-          <Stepper lead={l} onPick={openStatus} />
-          {l.status === 'PERDIDO' && l.lossReason && (
-            <p className="mt-4 rounded-md bg-white px-3 py-2 text-sm text-stone-600 ring-1 ring-stone-200">
-              <span className="font-medium">Motivo de perdida:</span> {l.lossReason}
-            </p>
-          )}
-        </div>
-      </Card>
+        </Card>
 
-      <DuplicateWarning matches={duplicates.data} className="mb-6" onMerge={me.role === 'ADMIN' ? setMerging : undefined} />
+        <DuplicateWarning
+          matches={duplicates.data}
+          className="mb-4 shrink-0"
+          onMerge={me.role === 'ADMIN' ? setMerging : undefined}
+        />
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Consulta del cliente</CardTitle>
-              <span className="text-xs text-stone-500">Ingreso el {formatDate(l.entryDate)}</span>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm leading-relaxed whitespace-pre-line text-stone-700">{l.description}</p>
-            </CardContent>
-          </Card>
+        <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-3 lg:grid-rows-1">
+          <div className="flex flex-col gap-4 lg:col-span-2 lg:min-h-0">
+            <Card className="shrink-0">
+              <CardHeader>
+                <CardTitle>Consulta del cliente</CardTitle>
+                <span className="text-xs text-stone-500">Ingreso el {formatDate(l.entryDate)}</span>
+              </CardHeader>
+              <CardContent className="pt-2">
+                <p className="text-sm leading-relaxed whitespace-pre-line text-stone-700 lg:max-h-24 lg:overflow-y-auto">
+                  {l.description}
+                </p>
+              </CardContent>
+            </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Bitacora de gestion</CardTitle>
-              <span className="text-xs text-stone-500">{l.interactions.length} registros</span>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {l.canEdit && <NoteForm lead={l} />}
-              <Timeline items={l.interactions} />
-            </CardContent>
-          </Card>
-        </div>
+            <Card className="flex flex-col lg:min-h-0 lg:flex-1">
+              <CardHeader>
+                <CardTitle>Bitacora de gestion</CardTitle>
+                <span className="text-xs text-stone-500">{l.interactions.length} registros</span>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4 lg:min-h-0 lg:flex-1">
+                {l.canEdit && (
+                  <div className="shrink-0">
+                    <NoteForm lead={l} />
+                  </div>
+                )}
+                <div className="lg:-mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3">
+                  <Timeline items={l.interactions} />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
 
-        <div className="space-y-6">
-          <NextActionCard key={`${l.nextAction}-${l.nextActionAt}`} lead={l} />
-
-          <AssigneeCard lead={l} />
-
-          <InterestCard lead={l} />
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Detalle</CardTitle>
-            </CardHeader>
-            <CardContent className="py-1">
-              <dl className="divide-y divide-stone-100">
-                <Info label="Codigo">
-                  <span className="font-mono">{l.code}</span>
-                </Info>
-                <Info label="Telefono">{l.phone}</Info>
-                <Info label="Correo">{l.email && <span className="break-all">{l.email}</span>}</Info>
-                <Info label="Registrado por">{l.createdBy?.name}</Info>
-                <Info label="Ultima actualizacion">
-                  <span title={formatDateTime(l.updatedAt)}>{relativeTime(l.updatedAt)}</span>
-                </Info>
-              </dl>
-            </CardContent>
-          </Card>
+          <div className="flex flex-col gap-3 lg:min-h-0 lg:overflow-y-auto">
+            <NextActionCard key={`${l.nextAction}-${l.nextActionAt}`} lead={l} />
+            <DetailCard lead={l} />
+          </div>
         </div>
       </div>
 
