@@ -88,6 +88,12 @@ export function StatusDialog({ lead, open, onOpenChange, initial }: Props) {
             ))}
           </div>
         </fieldset>
+        {status === 'NO_APLICA' && (
+          <p className="text-sm text-stone-500">
+            Para quien escribe sin ser cliente (un empleado, un proveedor). No cuenta como perdido y se quita la
+            proxima accion; si vuelve a escribir, el mensaje entra a este mismo lead sin avisar a nadie.
+          </p>
+        )}
         {status === 'PERDIDO' && (
           <Field
             label="Motivo de perdida"

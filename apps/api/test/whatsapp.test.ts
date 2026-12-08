@@ -124,6 +124,16 @@ describe('webhook de Evolution', () => {
     expect(await prisma.lead.count()).toBe(2)
   })
 
+  it('si el telefono es de alguien que no aplica, el mensaje va a su lead sin avisar', async () => {
+    await post(text('A', 'Hola, soy de bodega'))
+    await prisma.lead.updateMany({ data: { status: 'NO_APLICA' } })
+    await prisma.notification.deleteMany()
+    await post(text('B', 'Ya llego el contenedor'))
+    expect(await prisma.lead.count()).toBe(1)
+    expect(await prisma.interaction.count({ where: { type: 'MENSAJE' } })).toBe(1)
+    expect(await prisma.notification.count()).toBe(0)
+  })
+
   it('ignora lo que envia la empresa, los grupos y los estados', async () => {
     const res = await post(
       event([

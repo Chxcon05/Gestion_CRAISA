@@ -29,21 +29,24 @@ describe('dashboard', () => {
     const r = await agent.post('/api/leads').send(leadInput({ ...base, entryDate: '2026-11-10', businessLineId: ctx.carga.id }))
     await agent.post(`/api/leads/${r.body.code}/status`).send({ status: 'GANADO' })
     await agent.post('/api/leads').send(leadInput({ ...base, entryDate: '2026-09-01' }))
+    const employee = await agent.post('/api/leads').send(leadInput({ ...base, entryDate: '2026-11-04' }))
+    await agent.post(`/api/leads/${employee.body.code}/status`).send({ status: 'NO_APLICA' })
   })
 
   it('cuenta por estado, canal, linea y periodo dentro del rango', async () => {
     const agent = await login('admin@t.cr')
     const d = (await agent.get('/api/dashboard?from=2026-11-01&to=2026-11-15&granularity=week')).body
-    expect(d.kpis).toMatchObject({ total: 3, won: 1, open: 2, winRate: 100 })
+    // El de no aplica cuenta como registrado, pero ni abierto ni perdido: la tasa de cierre no baja.
+    expect(d.kpis).toMatchObject({ total: 4, won: 1, lost: 0, open: 2, winRate: 100 })
     expect(d.byStatus.find((s: { key: string }) => s.key === 'NUEVO').count).toBe(2)
     expect(d.byChannel.find((s: { key: string }) => s.key === 'FERIA').count).toBe(1)
     expect(d.byLine.map((l: { label: string; count: number }) => [l.label, l.count])).toEqual([
-      ['Agricola', 2],
+      ['Agricola', 3],
       ['Carga', 1],
     ])
     expect(d.series).toEqual([
       { period: '2026-10-26', count: 0 },
-      { period: '2026-11-02', count: 2 },
+      { period: '2026-11-02', count: 3 },
       { period: '2026-11-09', count: 1 },
     ])
   })

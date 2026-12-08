@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { AUDIT_ACTIONS, CHANNELS, LEAD_STATUSES, ROLES } from './enums.ts'
+import { AUDIT_ACTIONS, CHANNELS, LEAD_STATUSES, NO_ACTION_STATUSES, ROLES, type LeadStatus } from './enums.ts'
 
 const isoDate = z
   .string()
@@ -43,8 +43,10 @@ export const leadBaseSchema = z.object({
 
 type LeadShape = z.infer<typeof leadBaseSchema>
 
-// Un lead perdido sale del seguimiento: una accion pendiente lo seguiria mostrando como vencido o por hacer.
 export const LOST_NO_ACTION = 'Un lead perdido no lleva proxima accion'
+export const NOT_APPLICABLE_NO_ACTION = 'Un lead que no aplica no lleva proxima accion'
+
+export const noActionMessage = (status: LeadStatus) => (status === 'NO_APLICA' ? NOT_APPLICABLE_NO_ACTION : LOST_NO_ACTION)
 
 // Reglas que cruzan campos; se reusan en crear, editar e importar para que el mensaje sea el mismo.
 export function leadRules(v: Partial<LeadShape>, ctx: z.RefinementCtx) {
@@ -56,8 +58,8 @@ export function leadRules(v: Partial<LeadShape>, ctx: z.RefinementCtx) {
   if (v.status === 'PERDIDO' && !v.lossReason) {
     ctx.addIssue({ code: 'custom', path: ['lossReason'], message: 'Indique el motivo de perdida' })
   }
-  if (v.status === 'PERDIDO' && (v.nextAction || v.nextActionAt)) {
-    ctx.addIssue({ code: 'custom', path: ['nextAction'], message: LOST_NO_ACTION })
+  if (v.status && NO_ACTION_STATUSES.includes(v.status) && (v.nextAction || v.nextActionAt)) {
+    ctx.addIssue({ code: 'custom', path: ['nextAction'], message: noActionMessage(v.status) })
   }
   if (v.nextActionAt && !v.nextAction) {
     ctx.addIssue({ code: 'custom', path: ['nextAction'], message: 'Describa la proxima accion' })

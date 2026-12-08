@@ -7,6 +7,7 @@ import {
   CHANNELS,
   CHANNEL_LABELS,
   LEAD_STATUSES,
+  NO_ACTION_STATUSES,
   ROLES_WITH_GLOBAL_SCOPE,
   STATUS_LABELS,
   leadCreateSchema,
@@ -93,7 +94,8 @@ export function LeadForm({ lead }: { lead?: LeadDetail }) {
   const duplicates = useDuplicates(phone, email, lead?.code)
 
   // Los campos ocultos conservan lo que se escribio antes de elegir Perdido; se vacian para no chocar con la regla.
-  const lost = (lead ? lead.status : status) === 'PERDIDO'
+  const shownStatus = lead ? lead.status : status
+  const lost = shownStatus !== undefined && NO_ACTION_STATUSES.includes(shownStatus)
   const save = useLeadMutation(async (formValues: FormValues) => {
     const values = lost ? { ...formValues, nextAction: '', nextActionAt: '' } : formValues
     if (lead) {
@@ -256,7 +258,9 @@ export function LeadForm({ lead }: { lead?: LeadDetail }) {
           </Field>
         )}
         {lost ? (
-          <p className="text-sm text-stone-500 sm:col-span-2">Un lead perdido no lleva proxima accion.</p>
+          <p className="text-sm text-stone-500 sm:col-span-2">
+            {shownStatus === 'NO_APLICA' ? 'Un lead que no aplica' : 'Un lead perdido'} no lleva proxima accion.
+          </p>
         ) : (
           <>
             <Field label="Proxima accion" htmlFor="nextAction" error={err('nextAction')} hint="Ej.: Enviar cotizacion">

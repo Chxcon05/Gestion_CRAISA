@@ -11,6 +11,7 @@ export const STATUS_STYLES: Record<LeadStatus, { badge: string; dot: string; cha
   OPORTUNIDAD: { badge: 'bg-amber-50 text-amber-800 ring-amber-600/25', dot: 'bg-amber-500', chart: '#f59e0b' },
   GANADO: { badge: 'bg-lime-soft text-lime-ink ring-lime-brand/40', dot: 'bg-lime-brand', chart: '#7cb82f' },
   PERDIDO: { badge: 'bg-stone-100 text-stone-600 ring-stone-500/20', dot: 'bg-stone-400', chart: '#a8a29e' },
+  NO_APLICA: { badge: 'bg-stone-50 text-stone-500 ring-stone-400/20', dot: 'bg-stone-300', chart: '#d6d3d1' },
 }
 
 export function StatusBadge({ status, className }: { status: LeadStatus; className?: string }) {

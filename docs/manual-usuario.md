@@ -32,7 +32,7 @@ En **Leads**:
 - **Filtrar:** por **Canal** o **Linea** (puede marcar varios valores), por responsable o por rango de fechas de ingreso.
 - **Seguimiento:** los botones **Vencidas**, **Para hoy** y **Esta semana** muestran los leads abiertos segun la fecha de su proxima accion.
 - **Ordenar:** pulse el titulo de una columna.
-- **Prioridad:** cada lead abierto tiene un puntaje de 0 a 100 (Alta desde 80, Media desde 60) segun la etapa, el canal, si es una empresa, si tiene producto, si dejo telefono y correo y si la consulta es detallada. Ordene por **Prioridad** para atender primero los mas prometedores; en el detalle se explica de donde salio cada punto. Los ganados y perdidos no tienen prioridad.
+- **Prioridad:** cada lead abierto tiene un puntaje de 0 a 100 (Alta desde 80, Media desde 60) segun la etapa, el canal, si es una empresa, si tiene producto, si dejo telefono y correo y si la consulta es detallada. Ordene por **Prioridad** para atender primero los mas prometedores; en el detalle se explica de donde salio cada punto. Los ganados, perdidos y los que no aplican no tienen prioridad.
 - **Limpiar** quita todos los filtros.
 - **Tabla, Tablero y Calendario:** el selector junto a los filtros cambia la forma de ver los mismos leads filtrados.
   - **Tablero:** una columna por estado. Arrastre una tarjeta a otra columna para cambiar su estado, o use el boton **...** de la tarjeta y **Mover a** (en el celular es la unica forma). Al moverla a Perdido se pide el motivo. Cada columna muestra hasta 50 leads; el enlace del final abre el resto en la tabla.
@@ -46,7 +46,8 @@ En el detalle del lead:
 
 - **Contactar:** los botones **Llamar**, **WhatsApp** y **Correo** abren la llamada, el chat o el correo con el cliente.
 
-- **Actualizar estado:** elija el nuevo estado y, si quiere, escriba una nota. Para marcarlo como **Perdido** debe indicar el motivo. Tambien puede pulsar directamente una etapa en la linea de etapas, o **Marcar como perdido**.
+- **Actualizar estado:** elija el nuevo estado y, si quiere, escriba una nota. Para marcarlo como **Perdido** debe indicar el motivo. Tambien puede pulsar directamente una etapa en la linea de etapas, **Marcar como perdido** o **No aplica**.
+- **No aplica:** para quien escribe sin ser cliente, como un empleado o un proveedor. El lead se cierra sin motivo y sin proxima accion, y no cuenta como perdido en la tasa de cierre. Si esa persona vuelve a escribir por WhatsApp, el mensaje se guarda en el mismo lead sin avisar a nadie.
 - **Agregar nota:** registre llamadas, correos o acuerdos. Cada nota guarda el autor y la hora.
 - **Proxima accion:** pulse **Definir** o **Cambiar**, describa la accion y la fecha. Si la fecha pasa y el lead sigue abierto, se marca como vencida en rojo.
 - **Editar:** cambie los datos del contacto, la linea, el producto o el responsable. Las reasignaciones quedan en la bitacora.

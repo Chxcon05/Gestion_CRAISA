@@ -14,12 +14,14 @@ import {
   Phone,
   Trash2,
   UserRound,
+  UserX,
   X,
   XCircle,
 } from 'lucide-react'
 import {
   CLOSED_STATUSES,
   LEAD_STATUSES,
+  NO_ACTION_STATUSES,
   NOTE_IMAGES_MAX,
   ROLES_WITH_GLOBAL_SCOPE,
   STATUS_LABELS,
@@ -46,11 +48,17 @@ import { DuplicateWarning, useDuplicates } from './DuplicateWarning'
 import { MergeDialog } from './MergeDialog'
 import { stripDataUrl, toNoteImage } from './images'
 
-const FUNNEL: readonly LeadStatus[] = LEAD_STATUSES.filter((s) => s !== 'PERDIDO')
+// Salidas del embudo sin venta; van aparte de la linea de etapas porque no son un paso mas.
+const EXITS = [
+  { status: 'PERDIDO', icon: XCircle, idle: 'Marcar como perdido', title: undefined },
+  { status: 'NO_APLICA', icon: UserX, idle: 'No aplica', title: 'No es un cliente: empleado, proveedor u otro' },
+] as const
+
+const FUNNEL: readonly LeadStatus[] = LEAD_STATUSES.filter((s) => s !== 'NO_APLICA' && s !== 'PERDIDO')
 
 function Stepper({ lead, onPick }: { lead: LeadDetail; onPick: (s: LeadStatus) => void }) {
   const current = FUNNEL.indexOf(lead.status)
-  const lost = lead.status === 'PERDIDO'
+  const lost = current === -1
   const readOnly = lead.canEdit === false
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
@@ -100,21 +108,30 @@ function Stepper({ lead, onPick }: { lead: LeadDetail; onPick: (s: LeadStatus) =
           )
         })}
       </ol>
-      <button
-        type="button"
-        disabled={readOnly}
-        onClick={() => onPick('PERDIDO')}
-        aria-current={lost ? 'step' : undefined}
-        className={cn(
-          'inline-flex items-center justify-center gap-1.5 self-start rounded-full border px-3 py-1.5 text-xs font-medium disabled:cursor-default lg:self-center',
-          lost
-            ? 'border-stone-600 bg-stone-600 text-white dark:border-stone-300 dark:bg-stone-300'
-            : 'border-stone-200 text-stone-500 hover:border-stone-300 hover:bg-stone-50',
-        )}
-      >
-        <XCircle className="size-3.5" />
-        {lost ? 'Perdido' : 'Marcar como perdido'}
-      </button>
+      <div className="flex flex-wrap gap-2 self-start lg:self-center">
+        {EXITS.map(({ status, icon: Icon, idle, title }) => {
+          const here = lead.status === status
+          return (
+            <button
+              key={status}
+              type="button"
+              disabled={readOnly}
+              onClick={() => onPick(status)}
+              aria-current={here ? 'step' : undefined}
+              title={title}
+              className={cn(
+                'inline-flex items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium disabled:cursor-default',
+                here
+                  ? 'border-stone-600 bg-stone-600 text-white dark:border-stone-300 dark:bg-stone-300'
+                  : 'border-stone-200 text-stone-500 hover:border-stone-300 hover:bg-stone-50',
+              )}
+            >
+              <Icon className="size-3.5" />
+              {here ? STATUS_LABELS[status] : idle}
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -288,7 +305,7 @@ function NextActionCard({ lead }: { lead: LeadDetail }) {
     api<LeadDetail>(`/leads/${lead.code}`, { method: 'PATCH', json: { nextAction: action, nextActionAt: date } }),
   )
   const closed = CLOSED_STATUSES.includes(lead.status)
-  const lost = lead.status === 'PERDIDO'
+  const lost = NO_ACTION_STATUSES.includes(lead.status)
   const overdue = Boolean(lead.nextActionAt) && (lead.nextActionAt ?? '') < todayIso() && closed === false
   const isToday = lead.nextActionAt === todayIso()
 
@@ -338,7 +355,8 @@ function NextActionCard({ lead }: { lead: LeadDetail }) {
           </form>
         ) : lost ? (
           <p className="text-sm text-stone-500">
-            Lead perdido, no lleva proxima accion. Si se retoma, cambie primero el estado.
+            {lead.status === 'NO_APLICA' ? 'No aplica' : 'Lead perdido'}, no lleva proxima accion. Si se retoma, cambie
+            primero el estado.
           </p>
         ) : lead.nextAction ? (
           <>
@@ -696,8 +714,8 @@ export function LeadDetailPage() {
         }
       >
         <p className="text-sm text-stone-600">
-          Si el lead solo dejo de ser relevante, considere marcarlo como <strong>{STATUS_LABELS.PERDIDO}</strong>: asi se
-          conserva el historial en el tablero.
+          Si el lead solo dejo de ser relevante, considere marcarlo como <strong>{STATUS_LABELS.PERDIDO}</strong>, o como{' '}
+          <strong>{STATUS_LABELS.NO_APLICA}</strong> si no era un cliente: asi se conserva el historial en el tablero.
         </p>
       </Dialog>
     </>

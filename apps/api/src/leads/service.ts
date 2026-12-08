@@ -1,9 +1,10 @@
 import type { Prisma } from '@prisma/client'
 import {
   LEAD_STATUSES,
-  LOST_NO_ACTION,
+  NO_ACTION_STATUSES,
   NOTE_IMAGE_MAX_BYTES,
   STATUS_LABELS,
+  noActionMessage,
   type LeadCreate,
   type LeadFilters,
   type LeadListResponse,
@@ -133,8 +134,9 @@ async function findEditable(code: string, user: SessionUser) {
 export async function updateLead(code: string, input: LeadUpdate, user: SessionUser) {
   const lead = await findEditable(code, user)
   // La edicion no trae el estado, asi que la regla de leadRules no lo ve: se revisa contra el guardado.
-  if (lead.status === 'PERDIDO' && (input.nextAction || input.nextActionAt)) {
-    throw new HttpError(400, 'VALIDATION', LOST_NO_ACTION, { nextAction: LOST_NO_ACTION })
+  if (NO_ACTION_STATUSES.includes(lead.status) && (input.nextAction || input.nextActionAt)) {
+    const message = noActionMessage(lead.status)
+    throw new HttpError(400, 'VALIDATION', message, { nextAction: message })
   }
   const reassigned = Boolean(input.assignedToId && input.assignedToId !== lead.assignedToId)
   // Un lead automatico espera como Nuevo sin responsable; al repartirlo deja de contar como sin atender.
@@ -187,7 +189,7 @@ export async function changeStatus(code: string, input: StatusChange, user: Sess
       data: {
         status: input.status,
         lossReason: input.status === 'PERDIDO' ? input.lossReason : null,
-        ...(input.status === 'PERDIDO' && { nextAction: null, nextActionAt: null }),
+        ...(NO_ACTION_STATUSES.includes(input.status) && { nextAction: null, nextActionAt: null }),
       },
     })
     await refreshScore(tx, lead.id)

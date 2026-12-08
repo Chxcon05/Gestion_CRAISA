@@ -42,6 +42,12 @@ describe('leadCreateSchema', () => {
     expect(leadCreateSchema.safeParse({ ...valid, status: 'PERDIDO', lossReason: 'Precio' }).success).toBe(true)
   })
 
+  it('no aplica no pide motivo pero tampoco admite proxima accion', () => {
+    expect(leadCreateSchema.safeParse({ ...valid, status: 'NO_APLICA' }).success).toBe(true)
+    const r = leadCreateSchema.safeParse({ ...valid, status: 'NO_APLICA', nextAction: 'Llamar' })
+    expect(r.error?.issues[0]?.message).toBe('Un lead que no aplica no lleva proxima accion')
+  })
+
   it('exige descripcion de la proxima accion si hay fecha', () => {
     const r = leadCreateSchema.safeParse({ ...valid, nextActionAt: '2026-11-20' })
     expect(r.success).toBe(false)
@@ -52,6 +58,7 @@ describe('statusChangeSchema', () => {
   it('exige motivo para perdido', () => {
     expect(statusChangeSchema.safeParse({ status: 'PERDIDO' }).success).toBe(false)
     expect(statusChangeSchema.safeParse({ status: 'GANADO' }).success).toBe(true)
+    expect(statusChangeSchema.safeParse({ status: 'NO_APLICA' }).success).toBe(true)
   })
 })
 

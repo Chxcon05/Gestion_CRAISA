@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client'
-import { CHANNEL_LABELS, CLOSED_STATUSES, type Channel } from '@craisa/shared'
+import { CHANNEL_LABELS, CLOSED_STATUSES, type Channel, type LeadStatus } from '@craisa/shared'
 import { env } from '../env.ts'
 import { prisma } from '../lib/prisma.ts'
 import { toDate, todayIso } from '../lib/dates.ts'
@@ -55,15 +55,19 @@ const isDuplicateRef = (e: unknown) =>
   e.code === 'P2002' &&
   String(e.meta?.target ?? '').includes('externalRef')
 
-type OpenLead = { id: string; code: string; assignedToId: string | null }
+type OpenLead = { id: string; code: string; assignedToId: string | null; status: LeadStatus }
 
 // Un cliente manda varios mensajes seguidos: van a la bitacora de su lead abierto y no a un lead nuevo cada uno.
+// Tras un cierre el mensaje abre un lead nuevo, salvo No aplica: un empleado que vuelve a escribir
+// no debe abrir otro lead cada vez.
+const STARTS_NEW_LEAD: LeadStatus[] = CLOSED_STATUSES.filter((s) => s !== 'NO_APLICA')
+
 function findOpenLead(input: InboundLead): Promise<OpenLead | null> {
   if (input.contactRef) {
     return prisma.lead.findFirst({
-      where: { contactRef: input.contactRef, status: { notIn: [...CLOSED_STATUSES] } },
+      where: { contactRef: input.contactRef, status: { notIn: STARTS_NEW_LEAD } },
       orderBy: { createdAt: 'desc' },
-      select: { id: true, code: true, assignedToId: true },
+      select: { id: true, code: true, assignedToId: true, status: true },
     })
   }
   return input.channel === 'WHATSAPP' && input.phone ? findOpenByPhone(input.phone) : Promise.resolve(null)
@@ -73,8 +77,8 @@ async function findOpenByPhone(phone: string) {
   const key = phoneKey(phone)
   if (!key) return null
   const rows = await prisma.$queryRaw<OpenLead[]>`
-    SELECT id, code, "assignedToId" FROM leads
-    WHERE status::text NOT IN (${Prisma.join([...CLOSED_STATUSES])})
+    SELECT id, code, "assignedToId", status FROM leads
+    WHERE status::text NOT IN (${Prisma.join(STARTS_NEW_LEAD)})
       AND right(regexp_replace(coalesce(phone, ''), '\\D', '', 'g'), 8) = ${key}
     ORDER BY "createdAt" DESC
     LIMIT 1`
@@ -112,6 +116,8 @@ async function appendMessage(lead: OpenLead, input: InboundLead, ref: string | n
     await tx.interaction.create({ data: { leadId: lead.id, type: 'MENSAJE', content: input.message, externalRef: ref } })
     // El cliente volvio a escribir: cuenta como actividad del lead, igual que una nota.
     await tx.lead.update({ where: { id: lead.id }, data: { updatedAt: new Date() }, select: { id: true } })
+    // Queda en la bitacora por si alguien lo revisa, pero no es un cliente: no merece aviso.
+    if (lead.status === 'NO_APLICA') return
     const recipients = lead.assignedToId ? [lead.assignedToId] : await activeAdmins(tx)
     for (const userId of recipients) {
       await notify(tx, { actorId: null, leadId: lead.id, message: `Mensaje nuevo por ${label}`, type: 'ACTIVIDAD', userId })

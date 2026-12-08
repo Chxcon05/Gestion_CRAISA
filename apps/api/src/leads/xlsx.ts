@@ -17,6 +17,7 @@ const STATUS_TONES: Record<LeadStatus, { fill: string; font: string }> = {
   OPORTUNIDAD: { fill: 'FFFFF7ED', font: 'FF9A3412' },
   GANADO: { fill: 'FFECFDF5', font: 'FF047857' },
   PERDIDO: { fill: 'FFF1F5F9', font: 'FF475569' },
+  NO_APLICA: { fill: 'FFF8FAFC', font: 'FF94A3B8' },
 }
 
 // Las fechas sin hora viajan como AAAA-MM-DD; a medianoche UTC Excel muestra el mismo dia.

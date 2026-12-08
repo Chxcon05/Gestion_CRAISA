@@ -119,9 +119,20 @@ describe('seguimiento', () => {
     // El formulario de edicion manda los campos vacios; eso no debe fallar.
     expect((await agent.patch(`/api/leads/${code}`).send({ nextAction: '', nextActionAt: '' })).status).toBe(200)
 
-    await agent.post(`/api/leads/${code}/status`).send({ status: 'SEGUIMIENTO' })
+    expect((await agent.post(`/api/leads/${code}/status`).send({ status: 'EN_SEGUIMIENTO' })).status).toBe(200)
     const reopened = await agent.patch(`/api/leads/${code}`).send({ nextAction: 'Llamar de nuevo', nextActionAt: '2026-12-01' })
     expect(reopened.body).toMatchObject({ nextAction: 'Llamar de nuevo', nextActionAt: '2026-12-01' })
+  })
+
+  it('no aplica cierra el lead sin motivo y le quita la proxima accion', async () => {
+    const { agent, res } = await create('ana@t.cr', { nextAction: 'Llamar', nextActionAt: '2026-11-20' })
+    const code = res.body.code
+    const closed = await agent.post(`/api/leads/${code}/status`).send({ status: 'NO_APLICA' })
+    expect(closed.body).toMatchObject({ status: 'NO_APLICA', lossReason: null, nextAction: null, nextActionAt: null })
+    expect(closed.body.priority.level).toBeNull()
+
+    const patch = await agent.patch(`/api/leads/${code}`).send({ nextAction: 'Llamar de nuevo' })
+    expect(patch.body.error.fields.nextAction).toBe('Un lead que no aplica no lleva proxima accion')
   })
 
   it('no registra un lead perdido con proxima accion', async () => {

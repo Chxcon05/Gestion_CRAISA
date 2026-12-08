@@ -176,7 +176,7 @@ export async function getDashboard(
     range: { from, to },
     kpis: {
       total,
-      open: total - won - lost,
+      open: total - won - lost - n('NO_APLICA'),
       opportunities: n('OPORTUNIDAD'),
       won,
       lost,

@@ -10,6 +10,7 @@ export const LEAD_STATUSES = [
   'OPORTUNIDAD',
   'GANADO',
   'PERDIDO',
+  'NO_APLICA',
 ] as const
 export type LeadStatus = (typeof LEAD_STATUSES)[number]
 
@@ -21,9 +22,15 @@ export const STATUS_LABELS: Record<LeadStatus, string> = {
   OPORTUNIDAD: 'Oportunidad comercial',
   GANADO: 'Ganado',
   PERDIDO: 'Perdido',
+  NO_APLICA: 'No aplica',
 }
 
-export const CLOSED_STATUSES: readonly LeadStatus[] = ['GANADO', 'PERDIDO']
+// No aplica es para quien escribe sin ser cliente (un empleado, un proveedor): sale del embudo como
+// cerrado, pero no cuenta como venta perdida ni entra en la tasa de cierre.
+export const CLOSED_STATUSES: readonly LeadStatus[] = ['GANADO', 'NO_APLICA', 'PERDIDO']
+
+// Ya no se les da seguimiento: una accion pendiente los seguiria mostrando como vencidos o por hacer.
+export const NO_ACTION_STATUSES: readonly LeadStatus[] = ['NO_APLICA', 'PERDIDO']
 
 export const CHANNELS = [
   'CORREO',
