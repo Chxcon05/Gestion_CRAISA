@@ -84,13 +84,14 @@ function PipelineBar({ counts }: { counts?: Record<LeadStatus, number> }) {
 function StatusTabs({ filters, update, counts }: { filters: Filters; update: Update; counts?: Record<LeadStatus, number> }) {
   const total = counts ? Object.values(counts).reduce((a, n) => a + n, 0) : undefined
   const single = filters.status.length === 1 ? filters.status[0] : undefined
-  const tab = (key: string, label: string, count: number | undefined, active: boolean, onClick: () => void, dot?: string) => (
+  const tab = (key: string, label: string, count: number | undefined, active: boolean, onClick: () => void, dot?: string, title?: string) => (
     <button
       key={key}
       type="button"
       role="tab"
       aria-selected={active}
       onClick={onClick}
+      title={title}
       className={cn(
         'relative inline-flex shrink-0 items-center gap-2 py-3.5 text-sm font-medium whitespace-nowrap transition-colors',
         active ? 'text-stone-900' : 'text-stone-500 hover:text-stone-800',
@@ -111,15 +112,25 @@ function StatusTabs({ filters, update, counts }: { filters: Filters; update: Upd
       {active && <span className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-brand-700" aria-hidden />}
     </button>
   )
+  // Con No aplica la fila medida paso de 1280 px y se cortaba sin barra visible. "Oportunidad" corta y gap-x-4
+  // la dejan en ~1150 px, una linea desde 1280 px de ventana; mas angosto, envuelve en vez de esconder pestanas.
   return (
     <div
       role="tablist"
       aria-label="Estado"
-      className="flex gap-6 overflow-x-auto border-b border-stone-200 px-4 [scrollbar-width:none] sm:px-6 [&::-webkit-scrollbar]:hidden"
+      className="flex gap-x-4 overflow-x-auto border-b border-stone-200 px-4 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:px-6 [&::-webkit-scrollbar]:hidden"
     >
       {tab('all', 'Todos', total, filters.status.length === 0, () => update({ status: [] }))}
       {LEAD_STATUSES.map((s) =>
-        tab(s, STATUS_LABELS[s], counts?.[s], single === s, () => update({ status: [s] }), STATUS_STYLES[s].dot),
+        tab(
+          s,
+          s === 'OPORTUNIDAD' ? 'Oportunidad' : STATUS_LABELS[s],
+          counts?.[s],
+          single === s,
+          () => update({ status: [s] }),
+          STATUS_STYLES[s].dot,
+          STATUS_LABELS[s],
+        ),
       )}
     </div>
   )
