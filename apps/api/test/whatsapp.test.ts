@@ -181,7 +181,8 @@ describe('interpretacion de los mensajes', () => {
   })
 })
 
-describe('aviso por WhatsApp al asignar', () => {
+// Pausado junto con ASSIGNMENT_NOTICES_ENABLED en notifications/whatsapp.ts.
+describe.skip('aviso por WhatsApp al asignar', () => {
   const ok = () => vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
 
   beforeEach(async () => {
