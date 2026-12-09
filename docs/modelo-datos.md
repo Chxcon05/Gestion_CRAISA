@@ -55,7 +55,7 @@ erDiagram
 | `LeadStatus` | NUEVO, ASIGNADO, CONTACTADO, EN_SEGUIMIENTO, OPORTUNIDAD, GANADO, PERDIDO, NO_APLICA (orden del embudo; NO_APLICA cierra sin contar como perdido) |
 | `Channel` | CORREO, FACEBOOK, FERIA, INSTAGRAM, LLAMADA, OTRO, SITIO_WEB, VISITA_COMERCIAL, WHATSAPP |
 | `Role` | ADMIN, VENDEDOR |
-| `InteractionType` | ASIGNACION, CAMBIO_ESTADO, CREACION, MENSAJE, NOTA |
+| `InteractionType` | ACCION_COMPLETADA, ASIGNACION, CAMBIO_ESTADO, CREACION, MENSAJE, NOTA |
 | `NotificationType` | ACTIVIDAD, ASIGNACION, LEAD_AUTOMATICO |
 
 Las etiquetas visibles de cada valor estan en `packages/shared/src/enums.ts`.

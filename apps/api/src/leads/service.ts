@@ -220,6 +220,28 @@ export async function changeStatus(code: string, input: StatusChange, user: Sess
   return getLead(code, user)
 }
 
+// Se borra la accion en vez de marcarla: el lead queda sin seguimiento a la vista hasta que se defina la
+// siguiente, y lo hecho no se pierde porque queda en la bitacora.
+export async function completeNextAction(code: string, user: SessionUser) {
+  const lead = await findEditable(code, user)
+  if (!lead.nextAction) throw new HttpError(400, 'VALIDATION', 'El lead no tiene proxima accion')
+  await prisma.$transaction(async (tx) => {
+    await tx.lead.update({ where: { id: lead.id }, data: { nextAction: null, nextActionAt: null } })
+    await refreshScore(tx, lead.id)
+    await tx.interaction.create({
+      data: { content: lead.nextAction!, leadId: lead.id, type: 'ACCION_COMPLETADA', userId: user.id },
+    })
+    await notify(tx, {
+      actorId: user.id,
+      leadId: lead.id,
+      message: `${user.name} completo la proxima accion`,
+      type: 'ACTIVIDAD',
+      userId: lead.assignedToId,
+    })
+  })
+  return getLead(code, user)
+}
+
 // Se mira la firma del archivo y no el tipo que declara el navegador, que se puede falsear.
 function sniffImage(buf: Buffer) {
   if (buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png'

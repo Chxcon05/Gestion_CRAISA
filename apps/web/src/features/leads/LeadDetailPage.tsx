@@ -304,6 +304,9 @@ function NextActionCard({ lead }: { lead: LeadDetail }) {
   const save = useLeadMutation(() =>
     api<LeadDetail>(`/leads/${lead.code}`, { method: 'PATCH', json: { nextAction: action, nextActionAt: date } }),
   )
+  const complete = useLeadMutation(() =>
+    api<LeadDetail>(`/leads/${lead.code}/next-action/complete`, { method: 'POST' }),
+  )
   const closed = CLOSED_STATUSES.includes(lead.status)
   const lost = NO_ACTION_STATUSES.includes(lead.status)
   const overdue = Boolean(lead.nextActionAt) && (lead.nextActionAt ?? '') < todayIso() && closed === false
@@ -371,6 +374,25 @@ function NextActionCard({ lead }: { lead: LeadDetail }) {
                 {isToday ? 'Hoy' : formatDate(lead.nextActionAt, { weekday: 'long' })}
                 {overdue ? ', vencida' : null}
               </p>
+            )}
+            {lead.canEdit && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="mt-3 w-full"
+                disabled={complete.isPending}
+                onClick={async () => {
+                  try {
+                    await complete.mutateAsync(undefined)
+                    toast.success('Accion completada. Defina la siguiente para seguir el lead.')
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : 'No se pudo completar')
+                  }
+                }}
+              >
+                <Check />
+                {complete.isPending ? 'Guardando...' : 'Marcar como completada'}
+              </Button>
             )}
           </>
         ) : (

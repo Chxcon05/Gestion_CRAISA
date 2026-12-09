@@ -199,6 +199,23 @@ describe('seguimiento', () => {
     expect(upd.body.interactions[0]).toMatchObject({ type: 'ASIGNACION', content: 'Asignado a Beto Vendedor' })
   })
 
+  it('completar la proxima accion la borra, la deja en la bitacora y avisa al responsable', async () => {
+    const { res } = await create('admin@t.cr', { nextAction: 'Enviar cotizacion', nextActionAt: '2026-11-20' })
+    const code = res.body.code
+    const admin = await login('admin@t.cr')
+    const done = await admin.post(`/api/leads/${code}/next-action/complete`)
+    expect(done.status).toBe(200)
+    expect(done.body).toMatchObject({ nextAction: null, nextActionAt: null })
+    expect(done.body.interactions[0]).toMatchObject({ type: 'ACCION_COMPLETADA', content: 'Enviar cotizacion' })
+    const ana = await login('ana@t.cr')
+    const inbox = await ana.get('/api/notifications')
+    expect(inbox.body.items[0].message).toBe('Admin completo la proxima accion')
+
+    // Sin accion pendiente no hay nada que completar, y quien no ve el lead recibe 404.
+    expect((await admin.post(`/api/leads/${code}/next-action/complete`)).status).toBe(400)
+    expect((await (await login('beto@t.cr')).post(`/api/leads/${code}/next-action/complete`)).status).toBe(404)
+  })
+
   it('solo ADMIN elimina', async () => {
     // El lead es de Ana: aun siendo suyo, un vendedor no lo puede borrar.
     const { agent: ana, res } = await create('ana@t.cr')

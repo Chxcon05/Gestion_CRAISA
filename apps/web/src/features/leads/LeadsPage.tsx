@@ -11,6 +11,7 @@ import {
   CalendarCheck,
   CalendarDays,
   CalendarRange,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -29,11 +30,12 @@ import {
   LEAD_STATUSES,
   ROLES_WITH_GLOBAL_SCOPE,
   STATUS_LABELS,
+  type LeadDetail,
   type LeadListItem,
   type LeadStatus,
 } from '@craisa/shared'
 import { useUser } from '@/app/auth'
-import { toSearch } from '@/lib/api'
+import { api, toSearch } from '@/lib/api'
 import { formatDate, formatNumber, relativeTime, shiftIso, todayIso } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -44,7 +46,7 @@ import { MultiSelect } from '@/components/multi-select'
 import { PriorityBadge, STATUS_STYLES, StatusBadge } from '@/components/status'
 import { ChannelLabel } from '@/components/channel'
 import { Avatar, EmptyState, ErrorState, PageHeader } from '@/components/states'
-import { filtersQuery, useCatalogs, useLeadFilters, useLeads, type Filters } from './hooks'
+import { filtersQuery, useCatalogs, useLeadFilters, useLeadMutation, useLeads, type Filters } from './hooks'
 import { BoardView } from './BoardView'
 import { CalendarView } from './CalendarView'
 import { ImportDialog } from './ImportDialog'
@@ -404,14 +406,47 @@ function DueDate({ lead }: { lead: LeadListItem }) {
   )
 }
 
+// Todo lead del listado es editable para quien lo ve (alcance y permiso de edicion coinciden),
+// asi que el boton no necesita revisar permisos.
+function CompleteAction({ lead }: { lead: LeadListItem }) {
+  const navigate = useNavigate()
+  const complete = useLeadMutation(() =>
+    api<LeadDetail>(`/leads/${lead.code}/next-action/complete`, { method: 'POST' }),
+  )
+  return (
+    <button
+      type="button"
+      title="Marcar como completada"
+      aria-label={`Marcar como completada la accion de ${lead.contactName}`}
+      disabled={complete.isPending}
+      className="relative z-10 inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-stone-200 text-stone-400 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-600 disabled:opacity-50"
+      onClick={async () => {
+        try {
+          await complete.mutateAsync(undefined)
+          toast.success(`Accion de ${lead.contactName} completada`, {
+            action: { label: 'Definir siguiente', onClick: () => navigate(`/leads/${lead.code}`) },
+          })
+        } catch (err) {
+          toast.error(err instanceof Error ? err.message : 'No se pudo completar')
+        }
+      }}
+    >
+      <Check className="size-3.5" />
+    </button>
+  )
+}
+
 function NextAction({ lead }: { lead: LeadListItem }) {
   if (!lead.nextAction) return <span className="text-sm text-stone-400">Sin definir</span>
   return (
-    <div className="min-w-0">
-      <p className="truncate text-sm text-stone-800" title={lead.nextAction}>
-        {lead.nextAction}
-      </p>
-      <DueDate lead={lead} />
+    <div className="flex items-start gap-2">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm text-stone-800" title={lead.nextAction}>
+          {lead.nextAction}
+        </p>
+        <DueDate lead={lead} />
+      </div>
+      <CompleteAction lead={lead} />
     </div>
   )
 }
@@ -430,7 +465,7 @@ function LeadRow({ lead }: { lead: LeadListItem }) {
     <tr
       className="group cursor-pointer border-b border-stone-100 last:border-0 hover:bg-brand-50/40"
       onClick={(e) => {
-        if (!(e.target as HTMLElement).closest('a')) navigate(href)
+        if (!(e.target as HTMLElement).closest('a, button')) navigate(href)
       }}
     >
       <td className="relative py-3.5 pr-4 pl-4 align-top sm:pl-6">
@@ -481,22 +516,32 @@ function LeadRow({ lead }: { lead: LeadListItem }) {
 }
 
 // En pantallas angostas una tabla obliga a desplazarse de lado; se muestra una tarjeta por lead.
+// El enlace del nombre se estira con ::after sobre toda la tarjeta: envolverla en un Link dejaria el
+// boton de completar dentro de un enlace, que no es HTML valido.
 function LeadCard({ lead }: { lead: LeadListItem }) {
   return (
     <li>
-      <Link to={`/leads/${lead.code}`} className="relative block px-4 py-4 active:bg-stone-50">
+      <div className="relative px-4 py-4 active:bg-stone-50">
         <OverdueMark lead={lead} />
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate font-medium text-stone-900">{lead.contactName}</p>
+            <Link
+              to={`/leads/${lead.code}`}
+              className="block truncate font-medium text-stone-900 after:absolute after:inset-0 after:content-['']"
+            >
+              {lead.contactName}
+            </Link>
             <p className="truncate text-xs text-stone-500">{lead.company ? `${lead.company} · ${lead.code}` : lead.code}</p>
           </div>
           <StatusBadge status={lead.status} className="shrink-0" />
         </div>
         {lead.nextAction && (
-          <div className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-stone-50 px-3 py-2">
+          <div className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-stone-50 py-2 pr-2 pl-3">
             <p className="min-w-0 truncate text-sm text-stone-800">{lead.nextAction}</p>
-            <DueDate lead={lead} />
+            <div className="flex shrink-0 items-center gap-2">
+              <DueDate lead={lead} />
+              <CompleteAction lead={lead} />
+            </div>
           </div>
         )}
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-stone-500">
@@ -511,7 +556,7 @@ function LeadCard({ lead }: { lead: LeadListItem }) {
             <span className="italic">Sin asignar</span>
           )}
         </div>
-      </Link>
+      </div>
     </li>
   )
 }

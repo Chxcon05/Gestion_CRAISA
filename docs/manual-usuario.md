@@ -49,7 +49,7 @@ En el detalle del lead:
 - **Actualizar estado:** elija el nuevo estado y, si quiere, escriba una nota. Para marcarlo como **Perdido** debe indicar el motivo. Tambien puede pulsar directamente una etapa en la linea de etapas, **Marcar como perdido** o **No aplica**.
 - **No aplica:** para quien escribe sin ser cliente, como un empleado o un proveedor. El lead se cierra sin motivo y sin proxima accion, y no cuenta como perdido en la tasa de cierre. Si esa persona vuelve a escribir por WhatsApp, el mensaje se guarda en el mismo lead sin avisar a nadie.
 - **Agregar nota:** registre llamadas, correos o acuerdos. Cada nota guarda el autor y la hora.
-- **Proxima accion:** pulse **Definir** o **Cambiar**, describa la accion y la fecha. Si la fecha pasa y el lead sigue abierto, se marca como vencida en rojo.
+- **Proxima accion:** pulse **Definir** o **Cambiar**, describa la accion y la fecha. Si la fecha pasa y el lead sigue abierto, se marca como vencida en rojo. Cuando la haya hecho, pulse **Marcar como completada**: la accion queda en la actividad del lead y la tarjeta se vacia para que defina la siguiente. En el listado de leads, el boton con el visto junto a cada accion hace lo mismo sin abrir el lead.
 - **Editar:** cambie los datos del contacto, la linea, el producto o el responsable. Las reasignaciones quedan en la bitacora.
 
 La **Bitacora de gestion** muestra todo el historial, del mas reciente al mas antiguo. La fecha de **Ultima actualizacion** cambia con cada gestion.

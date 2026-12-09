@@ -1,9 +1,10 @@
-import { ArrowRightLeft, FilePlus2, MessageCircle, MessageSquareText, UserRoundCheck } from 'lucide-react'
+import { ArrowRightLeft, CircleCheck, FilePlus2, MessageCircle, MessageSquareText, UserRoundCheck } from 'lucide-react'
 import { STATUS_LABELS, type Interaction } from '@craisa/shared'
 import { formatDateTime, relativeTime } from '@/lib/format'
 import { StatusBadge } from '@/components/status'
 
 const ICONS = {
+  ACCION_COMPLETADA: { icon: CircleCheck, className: 'bg-emerald-50 text-emerald-600', label: 'Completo la accion' },
   ASIGNACION: { icon: UserRoundCheck, className: 'bg-indigo-50 text-indigo-600', label: 'Asignacion' },
   CAMBIO_ESTADO: { icon: ArrowRightLeft, className: 'bg-amber-50 text-amber-600', label: 'Cambio de estado' },
   CREACION: { icon: FilePlus2, className: 'bg-sky-50 text-sky-600', label: 'Registro' },

@@ -39,6 +39,7 @@ enum Channel {
 }
 
 enum InteractionType {
+  ACCION_COMPLETADA
   ASIGNACION
   CAMBIO_ESTADO
   CREACION

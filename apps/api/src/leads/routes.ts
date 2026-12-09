@@ -134,6 +134,10 @@ leadsRouter.post('/:code/status', async (req, res) => {
   res.json(await leads.changeStatus(param(req, 'code'), parse(statusChangeSchema, req.body), currentUser(req)))
 })
 
+leadsRouter.post('/:code/next-action/complete', async (req, res) => {
+  res.json(await leads.completeNextAction(param(req, 'code'), currentUser(req)))
+})
+
 leadsRouter.post('/:code/notes', async (req, res) => {
   res.status(201).json(await leads.addNote(param(req, 'code'), parse(noteSchema, req.body), currentUser(req)))
 })
