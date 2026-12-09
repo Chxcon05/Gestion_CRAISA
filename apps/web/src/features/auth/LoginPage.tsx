@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/states'
 import { StatusBadge } from '@/components/status'
 import { Logo } from '@/app/layout'
+import { ThemeToggle } from '@/components/theme'
 
 type Values = z.input<typeof loginSchema>
 
@@ -121,7 +122,10 @@ export function LoginPage() {
   return (
     <div className="grid min-h-screen bg-surface lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="flex flex-col px-6 py-8 sm:px-12 lg:px-16">
-        <Logo className="h-9 w-[6.3rem]" />
+        <div className="flex items-center justify-between">
+          <Logo className="h-9 w-[6.3rem]" />
+          <ThemeToggle className="flex size-9 items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900" />
+        </div>
 
         <div className="flex flex-1 items-center py-12">
           <div className="mx-auto w-full max-w-sm">
