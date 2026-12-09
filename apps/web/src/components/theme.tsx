@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
 
-// La clave la lee tambien el script en linea de index.html, que pone la clase antes de pintar para que
-// la pagina no destelle en claro al recargar.
+// La clave la lee tambien public/tema.js, que pone la clase antes de pintar para que la pagina no
+// destelle en claro al recargar.
 const STORAGE_KEY = 'tema'
 
 export function ThemeToggle({ className }: { className?: string }) {
