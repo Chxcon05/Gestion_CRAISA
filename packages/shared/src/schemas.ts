@@ -221,7 +221,7 @@ const strongPassword = z
 // Evolution y wa.me piden el numero con codigo de pais y sin simbolos; 8 digitos se toman como de Costa Rica.
 // Vacio borra el numero: ese usuario deja de recibir avisos por WhatsApp. Se usa con nullish porque el
 // formulario ya convierte el vacio en null antes de enviarlo, y el API vuelve a validar lo que llega.
-const whatsappSchema = z
+export const whatsappSchema = z
   .string()
   .trim()
   // Antes se quitaba todo lo que no fuera digito y "abc88887777" pasaba como numero valido.
@@ -229,7 +229,40 @@ const whatsappSchema = z
   .transform((v) => v.replace(/\D/g, ''))
   .transform((d) => (d.length === 8 ? `506${d}` : d))
   .refine((d) => d === '' || /^\d{10,15}$/.test(d), 'Use 8 digitos o el numero con codigo de pais')
+  // Con solo el largo pasaba "506888877", al que le falta un digito y nunca recibe el aviso.
+  .refine((d) => !d.startsWith('506') || d.length === 11, 'Un numero de Costa Rica lleva 8 digitos despues del 506')
   .transform((d) => d || null)
+
+// Mascara de los 8 digitos (xxxx-xxxx) para los campos que ya muestran el +506 fijo al lado. Un 506 al
+// inicio solo se quita si sobran digitos, porque un numero local tambien puede empezar asi.
+export function maskWhatsappLocal(value: string) {
+  let digits = value.replace(/\D/g, '')
+  if (digits.length > 8 && digits.startsWith('506')) digits = digits.slice(3)
+  digits = digits.slice(0, 8)
+  return digits.length > 4 ? `${digits.slice(0, 4)}-${digits.slice(4)}` : digits
+}
+
+// Mascara del registro, donde el +506 va dentro del valor: se separa antes para no contarlo como digitos.
+export function maskWhatsapp(value: string) {
+  const trimmed = value.trim()
+  const local = maskWhatsappLocal(trimmed.startsWith('+506') ? trimmed.slice(4) : trimmed)
+  return local ? `+506 ${local}` : ''
+}
+
+// En la BD va solo con digitos porque asi lo piden Evolution y wa.me; en los campos con el +506 fijo se
+// muestra la parte local como se dicta aca. Uno de otro pais se deja entero.
+export function whatsappLocal(digits: string | null | undefined) {
+  if (!digits) return ''
+  const cr = /^506(\d{4})(\d{4})$/.exec(digits)
+  return cr ? `${cr[1]}-${cr[2]}` : `+${digits}`
+}
+
+// Lo que escribe el admin al lado del +506 fijo: vacio borra el numero; si no, los 8 digitos completos.
+export const whatsappLocalSchema = z
+  .string()
+  .trim()
+  .regex(/^(\d{4}-?\d{4})?$/, 'Ingrese los 8 digitos del numero')
+  .pipe(whatsappSchema)
 
 export const userCreateSchema = z.object({
   name: z.string().trim().min(2, 'Ingrese el nombre').max(120),
@@ -256,10 +289,13 @@ export const registerSchema = z.object({
   password: strongPassword,
   department: z.enum(DEPARTMENTS, { errorMap: () => ({ message: 'Elija su departamento' }) }),
   // Obligatorio aqui, a diferencia del admin: sin numero el vendedor aprobado no recibe el aviso de sus leads.
+  // Solo el formato exacto: los vendedores son de aca y asi se evita que se cuele un numero a medias.
   whatsapp: z
     .string({ required_error: 'Ingrese su telefono empresarial', invalid_type_error: 'Ingrese su telefono empresarial' })
-    .pipe(whatsappSchema)
-    .refine((v) => v !== null, 'Ingrese su telefono empresarial'),
+    .trim()
+    .min(1, 'Ingrese su telefono empresarial')
+    .regex(/^\+506 \d{4}-\d{4}$/, 'Use el formato +506 8888-7777')
+    .pipe(whatsappSchema),
 })
 
 // El token viaja en el fragmento del enlace (#): el navegador no lo manda al servidor al abrir la pagina

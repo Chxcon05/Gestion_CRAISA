@@ -16,7 +16,7 @@ import {
   Phone,
   User,
 } from 'lucide-react'
-import { CORPORATE_DOMAIN, DEPARTMENT_LABELS, DEPARTMENTS, registerSchema } from '@craisa/shared'
+import { CORPORATE_DOMAIN, DEPARTMENT_LABELS, DEPARTMENTS, maskWhatsapp, registerSchema } from '@craisa/shared'
 import type { z } from 'zod'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -53,15 +53,18 @@ export function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [sentTo, setSentTo] = useState<string | null>(null)
   const {
+    getValues,
     register,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<Values, unknown, Data>({ resolver: zodResolver(registerSchema) })
+  const whatsappField = register('whatsapp')
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      await api('/auth/register', { method: 'POST', json: values })
+      // El numero va como se escribio: el API exige el formato +506 y el valor ya normalizado no lo cumple.
+      await api('/auth/register', { method: 'POST', json: { ...values, whatsapp: getValues('whatsapp') } })
       setSentTo(values.email)
     } catch (e) {
       setError('root', { message: e instanceof Error ? e.message : 'No se pudo enviar la solicitud' })
@@ -147,10 +150,15 @@ export function RegisterPage() {
             type="tel"
             inputMode="tel"
             autoComplete="tel"
-            placeholder="8888 7777"
+            maxLength={14}
+            placeholder="+506 8888-7777"
             className={inputClass}
             {...a11y('whatsapp')}
-            {...register('whatsapp')}
+            {...whatsappField}
+            onChange={(ev) => {
+              ev.target.value = maskWhatsapp(ev.target.value)
+              void whatsappField.onChange(ev)
+            }}
           />
         </AuthField>
 

@@ -43,7 +43,7 @@ describe('auth', () => {
   })
 
   describe('registro con aprobacion', () => {
-    const solicitud = { name: 'Laura Vega', email: 'laura.vega@craisa.com', password: 'Ventas2026', department: 'MOVIMIENTO_CARGA', whatsapp: '8888-7777' }
+    const solicitud = { name: 'Laura Vega', email: 'laura.vega@craisa.com', password: 'Ventas2026', department: 'MOVIMIENTO_CARGA', whatsapp: '+506 8888-7777' }
 
     it('crea la cuenta pendiente, desactivada y como Vendedor, sin abrir sesion', async () => {
       const res = await request(app).post('/api/auth/register').send({ ...solicitud, role: 'ADMIN' })
@@ -59,11 +59,13 @@ describe('auth', () => {
       })
     })
 
-    it('rechaza otro dominio, la falta de telefono y un correo repetido', async () => {
+    it('rechaza otro dominio, el telefono vacio o sin formato y un correo repetido', async () => {
       const ajeno = await request(app).post('/api/auth/register').send({ ...solicitud, email: 'laura@gmail.com' })
       expect(ajeno.status).toBe(400)
       const sinTelefono = await request(app).post('/api/auth/register').send({ ...solicitud, whatsapp: '' })
       expect(sinTelefono.status).toBe(400)
+      const sinFormato = await request(app).post('/api/auth/register').send({ ...solicitud, whatsapp: '88887777' })
+      expect(sinFormato.status).toBe(400)
       expect((await request(app).post('/api/auth/register').send(solicitud)).status).toBe(409)
     })
 

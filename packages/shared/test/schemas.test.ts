@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest'
 import {
   leadCreateSchema,
   leadFiltersSchema,
+  maskWhatsapp,
+  maskWhatsappLocal,
   registerSchema,
   statusChangeSchema,
   userUpdateSchema,
   webIngestSchema,
+  whatsappLocal,
+  whatsappLocalSchema,
 } from '../src/index.ts'
 
 const valid = {
@@ -108,10 +112,45 @@ describe('WhatsApp del usuario', () => {
     expect(whatsapp('').data?.whatsapp).toBeNull()
     expect(whatsapp('8888').success).toBe(false)
   })
+
+  it('acepta el numero ya formateado y rechaza uno de Costa Rica con digitos de mas o de menos', () => {
+    expect(whatsapp('+506 8888-7777').data?.whatsapp).toBe('50688887777')
+    expect(whatsapp('5068888777').error?.issues[0]?.message).toBe('Un numero de Costa Rica lleva 8 digitos despues del 506')
+    expect(whatsapp('+506 8888-77770').success).toBe(false)
+    expect(whatsapp('8888-777a').success).toBe(false)
+  })
+
+  it('junto al +506 fijo se muestra solo la parte local', () => {
+    expect(whatsappLocal('50688887777')).toBe('8888-7777')
+    expect(whatsappLocal('14155550100')).toBe('+14155550100')
+    expect(whatsappLocal(null)).toBe('')
+  })
+})
+
+describe('WhatsApp con el +506 fijo (Usuarios)', () => {
+  const local = (v: string) => whatsappLocalSchema.safeParse(v)
+
+  it('acepta los 8 digitos y vacio borra el numero', () => {
+    expect(local('8888-7777').data).toBe('50688887777')
+    expect(local('').data).toBeNull()
+  })
+
+  it('rechaza un numero incompleto o con codigo de pais', () => {
+    for (const v of ['8888-777', '50688887777', '+1 415 555 0100']) {
+      expect(local(v).error?.issues[0]?.message).toBe('Ingrese los 8 digitos del numero')
+    }
+  })
+
+  it('la mascara arma xxxx-xxxx y quita un 506 pegado', () => {
+    expect(maskWhatsappLocal('88887')).toBe('8888-7')
+    expect(maskWhatsappLocal('8888-')).toBe('8888')
+    expect(maskWhatsappLocal('+506 8888-7777')).toBe('8888-7777')
+    expect(maskWhatsappLocal('5061-2345')).toBe('5061-2345')
+  })
 })
 
 describe('registro de vendedores', () => {
-  const base = { name: 'Laura Vega', password: 'Ventas2026', department: 'CONSTRUCCION', whatsapp: '8888-7777' }
+  const base = { name: 'Laura Vega', password: 'Ventas2026', department: 'CONSTRUCCION', whatsapp: '+506 8888-7777' }
 
   it('acepta el correo de la empresa y lo normaliza', () => {
     const r = registerSchema.safeParse({ ...base, email: ' Laura.Vega@CRAISA.com ' })
@@ -139,5 +178,33 @@ describe('registro de vendedores', () => {
       const r = registerSchema.safeParse({ ...base, email, whatsapp })
       expect(r.error?.issues[0]?.message).toBe('Ingrese su telefono empresarial')
     }
+  })
+
+  it('solo acepta el telefono con el formato +506 xxxx-xxxx', () => {
+    const email = 'laura@craisa.com'
+    for (const whatsapp of ['8888-7777', '88887777', '50688887777', '+50688887777', '+506 8888 7777', '+506 8888-777']) {
+      const r = registerSchema.safeParse({ ...base, email, whatsapp })
+      expect(r.error?.issues[0]?.message).toBe('Use el formato +506 8888-7777')
+    }
+  })
+})
+
+describe('mascara del WhatsApp en el registro', () => {
+  it('arma el formato mientras se teclea', () => {
+    expect(maskWhatsapp('8')).toBe('+506 8')
+    expect(maskWhatsapp('+506 88887')).toBe('+506 8888-7')
+    expect(maskWhatsapp('+506 8888-77770')).toBe('+506 8888-7777')
+  })
+
+  it('al borrar no deja el prefijo solo ni el guion colgando', () => {
+    expect(maskWhatsapp('+506 ')).toBe('')
+    expect(maskWhatsapp('+506 8888-')).toBe('+506 8888')
+  })
+
+  it('acepta un numero pegado con o sin codigo de pais', () => {
+    expect(maskWhatsapp('8888 7777')).toBe('+506 8888-7777')
+    expect(maskWhatsapp('50688887777')).toBe('+506 8888-7777')
+    expect(maskWhatsapp('+506 8888-7777')).toBe('+506 8888-7777')
+    expect(maskWhatsapp('abc')).toBe('')
   })
 })

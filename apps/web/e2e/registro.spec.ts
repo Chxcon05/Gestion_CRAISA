@@ -28,7 +28,11 @@ test('un vendedor solicita acceso, el admin lo aprueba y entonces ingresa', asyn
 
   await page.getByLabel('Departamento').selectOption('CONSTRUCCION')
 
-  await page.getByLabel('WhatsApp empresarial').fill('8888-7777')
+  await page.getByLabel('WhatsApp empresarial').pressSequentially('888877')
+  await page.getByRole('button', { name: 'Enviar solicitud' }).click()
+  await expect(page.getByText('Use el formato +506 8888-7777')).toBeVisible()
+  await page.getByLabel('WhatsApp empresarial').pressSequentially('77')
+  await expect(page.getByLabel('WhatsApp empresarial')).toHaveValue('+506 8888-7777')
   await page.getByRole('button', { name: 'Enviar solicitud' }).click()
   await expect(page.getByRole('heading', { name: 'Solicitud enviada' })).toBeVisible()
 
@@ -44,6 +48,19 @@ test('un vendedor solicita acceso, el admin lo aprueba y entonces ingresa', asyn
   await expect(row.getByText('Laura Vega (Construccion)')).toBeVisible()
   await row.getByRole('button', { name: 'Aprobar' }).click()
   await expect(row.getByText('Solicitud pendiente')).toBeHidden()
+
+  const whatsapp = row.getByLabel('WhatsApp de Laura Vega')
+  await expect(row.getByText('+506', { exact: true })).toBeVisible()
+  await expect(whatsapp).toHaveValue('8888-7777')
+  await whatsapp.fill('877766')
+  await expect(whatsapp).toHaveValue('8777-66')
+  await whatsapp.press('Enter')
+  await expect(row.getByText('Ingrese los 8 digitos del numero')).toBeVisible()
+  await expect(whatsapp).toHaveAttribute('aria-invalid', 'true')
+  await whatsapp.fill('87776666')
+  await whatsapp.press('Enter')
+  await expect(page.getByText('Usuario actualizado')).toBeVisible()
+  await expect(whatsapp).toHaveValue('8777-6666')
 
   await page.context().clearCookies()
   await fillLogin(page, email, PASSWORD)

@@ -1,10 +1,21 @@
-import { useState } from 'react'
+import { forwardRef, useState, type InputHTMLAttributes } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
 import { Check, Copy, KeyRound, MessageCircle, Trash2, UserPlus, X } from 'lucide-react'
-import { DEPARTMENT_LABELS, DEPARTMENTS, ROLES, ROLE_LABELS, userCreateSchema, type Department, type Role } from '@craisa/shared'
+import {
+  DEPARTMENT_LABELS,
+  DEPARTMENTS,
+  maskWhatsappLocal,
+  ROLES,
+  ROLE_LABELS,
+  userCreateSchema,
+  whatsappLocal,
+  whatsappLocalSchema,
+  type Department,
+  type Role,
+} from '@craisa/shared'
 import type { z } from 'zod'
 import { api } from '@/lib/api'
 import { formatDate, formatDateTime } from '@/lib/format'
@@ -34,13 +45,41 @@ interface ResetLink {
   link: string
   user: UserRow
 }
-type NewUser = z.input<typeof userCreateSchema>
-type NewUserData = z.output<typeof userCreateSchema>
+// Mismo esquema que el API, pero el WhatsApp llega sin el +506, que va fijo al lado del campo.
+const newUserSchema = userCreateSchema.extend({ whatsapp: whatsappLocalSchema.nullish() })
+type NewUser = z.input<typeof newUserSchema>
+type NewUserData = z.output<typeof newUserSchema>
+
+// El +506 va fuera del input para que no se pueda borrar: el campo solo recibe los 8 digitos.
+const CrPhoneInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
+  ({ className, onChange, ...props }, ref) => (
+    <div className="relative">
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-stone-500">
+        +506
+      </span>
+      <Input
+        ref={ref}
+        type="tel"
+        inputMode="tel"
+        maxLength={9}
+        className={cn('pl-14', className)}
+        onChange={(ev) => {
+          // Solo se reescribe si cambia: asignar el mismo valor mandaria el cursor al final.
+          const masked = maskWhatsappLocal(ev.target.value)
+          if (masked !== ev.target.value) ev.target.value = masked
+          onChange?.(ev)
+        }}
+        {...props}
+      />
+    </div>
+  ),
+)
+CrPhoneInput.displayName = 'CrPhoneInput'
 
 function NewUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const qc = useQueryClient()
   const { register, handleSubmit, reset, formState } = useForm<NewUser, unknown, NewUserData>({
-    resolver: zodResolver(userCreateSchema),
+    resolver: zodResolver(newUserSchema),
     defaultValues: { role: 'VENDEDOR' },
   })
   const create = useMutation({
@@ -104,7 +143,7 @@ function NewUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
           hint="Recibe aqui el aviso de cada lead que se le asigne."
           error={e.whatsapp?.message}
         >
-          <Input id="u-whatsapp" type="tel" inputMode="tel" placeholder="8888 7777" {...register('whatsapp')} aria-invalid={Boolean(e.whatsapp)} />
+          <CrPhoneInput id="u-whatsapp" placeholder="8888-7777" {...register('whatsapp')} aria-invalid={Boolean(e.whatsapp)} />
         </Field>
         <Field label="Contrasena inicial" htmlFor="u-pass" required error={e.password?.message}>
           <Input
@@ -117,6 +156,55 @@ function NewUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
         </Field>
       </form>
     </Dialog>
+  )
+}
+
+// Se valida antes de mandar: un numero mal escrito no debe llegar al API ni pisar el que ya servia.
+function WhatsappInput({ user, onSave }: { user: UserRow; onSave: (whatsapp: string | null) => void }) {
+  const [error, setError] = useState<string | null>(null)
+  const errorId = `whatsapp-${user.id}-error`
+  const shown = whatsappLocal(user.whatsapp)
+  return (
+    <div className="w-44">
+      {/* key con el numero: tras guardar, el input se remonta con el valor que devolvio el API. */}
+      <CrPhoneInput
+        key={user.whatsapp ?? ''}
+        aria-label={`WhatsApp de ${user.name}`}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? errorId : undefined}
+        defaultValue={shown}
+        onChange={() => error && setError(null)}
+        onKeyDown={(ev) => {
+          if (ev.key === 'Enter') ev.currentTarget.blur()
+          if (ev.key === 'Escape') {
+            ev.currentTarget.value = shown
+            ev.currentTarget.blur()
+          }
+        }}
+        onBlur={(ev) => {
+          const value = ev.target.value.trim()
+          // Sin cambios no se valida: un numero de otro pais guardado antes se deja como esta.
+          if (value === shown) {
+            setError(null)
+            return
+          }
+          const parsed = whatsappLocalSchema.safeParse(value)
+          if (!parsed.success) {
+            setError(parsed.error.issues[0]?.message ?? 'Numero no valido')
+            return
+          }
+          setError(null)
+          if (parsed.data === user.whatsapp) ev.target.value = shown
+          else onSave(parsed.data)
+        }}
+        className="h-8"
+      />
+      {error && (
+        <p id={errorId} role="alert" className="mt-1 text-xs font-medium text-red-600">
+          {error}
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -177,7 +265,7 @@ export function UsersPage() {
   const [open, setOpen] = useState(false)
   const users = useQuery({ queryKey: ['users'], queryFn: () => api<UserRow[]>('/users') })
   const update = useMutation({
-    mutationFn: ({ id, ...data }: { id: string; role?: Role; active?: boolean; department?: Department | null; whatsapp?: string }) =>
+    mutationFn: ({ id, ...data }: { id: string; role?: Role; active?: boolean; department?: Department | null; whatsapp?: string | null }) =>
       api(`/users/${id}`, { method: 'PATCH', json: data }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['users'] })
@@ -307,21 +395,8 @@ export function UsersPage() {
                           ))}
                         </NativeSelect>
                       </td>
-                      <td className="hidden px-4 py-3 md:table-cell">
-                        {/* key con el numero: tras guardar, el input se remonta con el valor que devolvio el API. */}
-                        <Input
-                          key={u.whatsapp ?? ''}
-                          aria-label={`WhatsApp de ${u.name}`}
-                          type="tel"
-                          inputMode="tel"
-                          placeholder="Sin numero"
-                          defaultValue={u.whatsapp ?? ''}
-                          onBlur={(ev) => {
-                            const value = ev.target.value.trim()
-                            if (value !== (u.whatsapp ?? '')) update.mutate({ id: u.id, whatsapp: value })
-                          }}
-                          className="h-8 w-40"
-                        />
+                      <td className="hidden px-4 py-3 align-top md:table-cell">
+                        <WhatsappInput user={u} onSave={(whatsapp) => update.mutate({ id: u.id, whatsapp })} />
                       </td>
                       <td className="hidden px-4 py-3 text-stone-500 sm:table-cell">{formatDate(u.createdAt)}</td>
                       <td className="px-4 py-3">
