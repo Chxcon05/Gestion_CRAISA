@@ -16,8 +16,8 @@ declare global {
   }
 }
 
-export function setSession(res: Response, userId: string) {
-  const token = jwt.sign({ sub: userId }, env.JWT_SECRET, { algorithm: 'HS256', expiresIn: MAX_AGE_MS / 1000 })
+export function setSession(res: Response, user: { id: string; sessionVersion: number }) {
+  const token = jwt.sign({ sub: user.id, ver: user.sessionVersion }, env.JWT_SECRET, { algorithm: 'HS256', expiresIn: MAX_AGE_MS / 1000 })
   res.cookie(COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
@@ -37,18 +37,22 @@ const unauthenticated = (msg: string) => new HttpError(401, 'UNAUTHENTICATED', m
 export async function requireAuth(req: Request, _res: Response, next: NextFunction) {
   const token: unknown = req.cookies?.[COOKIE]
   if (typeof token !== 'string') throw unauthenticated('Inicie sesion')
-  let sub: string
+  let payload: { sub: string; ver?: number }
   try {
     // Algoritmo fijo: no se acepta un token que diga venir firmado con otro, como "none".
-    sub = (jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] }) as { sub: string }).sub
+    payload = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] }) as { sub: string; ver?: number }
   } catch {
     throw unauthenticated('La sesion expiro, ingrese de nuevo')
   }
   const user = await prisma.user.findUnique({
-    where: { id: sub },
-    select: { id: true, name: true, email: true, role: true, active: true },
+    where: { id: payload.sub },
+    select: { id: true, name: true, email: true, role: true, active: true, sessionVersion: true },
   })
   if (!user || !user.active) throw unauthenticated('Usuario no autorizado')
+  // Las cookies de antes de existir ver no lo traen: cuentan como version 0 para no cerrar sesiones al desplegar.
+  if ((payload.ver ?? 0) !== user.sessionVersion) {
+    throw unauthenticated('La contraseña cambio, ingrese de nuevo')
+  }
   req.user = { id: user.id, name: user.name, email: user.email, role: user.role }
   next()
 }

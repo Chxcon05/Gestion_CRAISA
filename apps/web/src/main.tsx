@@ -21,7 +21,7 @@ const queryClient = new QueryClient({
 // Si la sesion expira en medio del trabajo, se vuelve al login sin perder la ruta actual.
 setUnauthorizedHandler(() => {
   queryClient.clear()
-  if (window.location.pathname !== '/login') {
+  if (!['/login', '/registro', '/restablecer'].includes(window.location.pathname)) {
     void router.navigate('/login', { replace: true, state: { from: window.location.pathname + window.location.search } })
   }
 })

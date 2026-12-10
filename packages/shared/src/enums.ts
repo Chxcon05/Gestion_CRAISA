@@ -74,6 +74,8 @@ export type NotificationType = (typeof NOTIFICATION_TYPES)[number]
 // Acciones que el API escribe en AuditLog; la columna es texto libre, asi que un registro viejo
 // con otra accion se muestra con su codigo crudo.
 export const AUDIT_ACTIONS = [
+  'CONTRASENA_RESTABLECIDA',
+  'ENLACE_CONTRASENA',
   'EXPORTACION_CSV',
   'EXPORTACION_EXCEL',
   'IMPORTACION',
@@ -83,13 +85,17 @@ export const AUDIT_ACTIONS = [
   'LINEA_ELIMINADA',
   'LOGIN',
   'PRODUCTO_ELIMINADO',
+  'REGISTRO_SOLICITADO',
   'USUARIO_ACTUALIZADO',
+  'USUARIO_APROBADO',
   'USUARIO_CREADO',
   'USUARIO_ELIMINADO',
 ] as const
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
 
 export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
+  CONTRASENA_RESTABLECIDA: 'Contrasena restablecida',
+  ENLACE_CONTRASENA: 'Enlace para restablecer contrasena',
   EXPORTACION_CSV: 'Exportacion a CSV',
   EXPORTACION_EXCEL: 'Exportacion a Excel',
   IMPORTACION: 'Importacion de leads',
@@ -99,7 +105,9 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   LINEA_ELIMINADA: 'Linea de negocio eliminada',
   LOGIN: 'Ingreso',
   PRODUCTO_ELIMINADO: 'Producto eliminado',
+  REGISTRO_SOLICITADO: 'Solicitud de acceso',
   USUARIO_ACTUALIZADO: 'Usuario actualizado',
+  USUARIO_APROBADO: 'Usuario aprobado',
   USUARIO_CREADO: 'Usuario creado',
   USUARIO_ELIMINADO: 'Usuario eliminado',
 }

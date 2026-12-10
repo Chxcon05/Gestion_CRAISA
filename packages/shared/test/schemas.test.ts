@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { leadCreateSchema, leadFiltersSchema, statusChangeSchema, userUpdateSchema, webIngestSchema } from '../src/index.ts'
+import {
+  leadCreateSchema,
+  leadFiltersSchema,
+  registerSchema,
+  statusChangeSchema,
+  userUpdateSchema,
+  webIngestSchema,
+} from '../src/index.ts'
 
 const valid = {
   entryDate: '2026-11-01',
@@ -100,5 +107,27 @@ describe('WhatsApp del usuario', () => {
   it('vacio borra el numero y uno incompleto se rechaza', () => {
     expect(whatsapp('').data?.whatsapp).toBeNull()
     expect(whatsapp('8888').success).toBe(false)
+  })
+})
+
+describe('registro de vendedores', () => {
+  const base = { name: 'Laura Vega', password: 'Ventas2026' }
+
+  it('acepta el correo de la empresa y lo normaliza', () => {
+    const r = registerSchema.safeParse({ ...base, email: ' Laura.Vega@CRAISA.com ' })
+    expect(r.data?.email).toBe('laura.vega@craisa.com')
+  })
+
+  it('rechaza correos de otro dominio, aunque lo contengan', () => {
+    expect(registerSchema.safeParse({ ...base, email: 'laura@gmail.com' }).success).toBe(false)
+    expect(registerSchema.safeParse({ ...base, email: 'laura@craisa.com.evil.cr' }).success).toBe(false)
+    expect(registerSchema.safeParse({ ...base, email: 'laura@notcraisa.com' }).success).toBe(false)
+  })
+
+  // El formulario envia null cuando el WhatsApp queda vacio; el API lo rechazaba y la solicitud no salia.
+  it('acepta el WhatsApp vacio que llega como null', () => {
+    const r = registerSchema.safeParse({ ...base, email: 'laura@craisa.com', whatsapp: null })
+    expect(r.success).toBe(true)
+    expect(r.data?.whatsapp).toBeNull()
   })
 })

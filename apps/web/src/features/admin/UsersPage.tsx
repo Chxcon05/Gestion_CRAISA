@@ -3,11 +3,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
-import { Trash2, UserPlus } from 'lucide-react'
+import { Check, Copy, KeyRound, MessageCircle, Trash2, UserPlus, X } from 'lucide-react'
 import { ROLES, ROLE_LABELS, userCreateSchema, type Role } from '@craisa/shared'
 import type { z } from 'zod'
 import { api } from '@/lib/api'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useUser } from '@/app/auth'
 import { Button } from '@/components/ui/button'
@@ -24,8 +24,14 @@ interface UserRow {
   email: string
   role: Role
   active: boolean
+  pending: boolean
   whatsapp: string | null
   createdAt: string
+}
+interface ResetLink {
+  expiresAt: string
+  link: string
+  user: UserRow
 }
 type NewUser = z.input<typeof userCreateSchema>
 type NewUserData = z.output<typeof userCreateSchema>
@@ -103,6 +109,57 @@ function NewUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
   )
 }
 
+function ResetLinkDialog({ reset, onClose }: { reset: ResetLink | null; onClose: () => void }) {
+  if (!reset) return null
+  const { expiresAt, link, user } = reset
+  const firstName = user.name.split(' ')[0]
+  const message = `Hola ${firstName}, use este enlace para elegir su nueva contraseña del sistema de leads de CRAISA. Vence el ${formatDateTime(expiresAt)}: ${link}`
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link)
+      toast.success('Enlace copiado')
+    } catch {
+      // Sin HTTPS el navegador bloquea el portapapeles; el enlace sigue a la vista para copiarlo a mano.
+      toast.error('No se pudo copiar; seleccione el enlace y copielo a mano')
+    }
+  }
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title="Enlace para restablecer la contraseña"
+      description={`Hagaselo llegar a ${user.name}. Sirve una sola vez y vence el ${formatDateTime(expiresAt)}.`}
+      footer={
+        <>
+          {user.whatsapp && (
+            <Button asChild variant="secondary">
+              <a href={`https://wa.me/${user.whatsapp}?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer">
+                <MessageCircle />
+                Enviar por WhatsApp
+              </a>
+            </Button>
+          )}
+          <Button onClick={() => void copy()}>
+            <Copy />
+            Copiar enlace
+          </Button>
+        </>
+      }
+    >
+      <Input
+        readOnly
+        aria-label="Enlace para restablecer"
+        value={link}
+        onFocus={(e) => e.target.select()}
+        className="font-mono text-xs"
+      />
+      <p className="mt-3 text-xs text-stone-500">
+        Si genera otro enlace, este deja de servir. Usted no conoce la contraseña nueva: la elige {firstName} al abrirlo.
+      </p>
+    </Dialog>
+  )
+}
+
 export function UsersPage() {
   const me = useUser()
   const qc = useQueryClient()
@@ -118,13 +175,21 @@ export function UsersPage() {
     },
     onError: (e) => toast.error(e.message),
   })
+  const [resetLink, setResetLink] = useState<ResetLink | null>(null)
+  const createResetLink = useMutation({
+    mutationFn: (u: UserRow) => api<{ expiresAt: string; token: string }>(`/users/${u.id}/reset-link`, { method: 'POST' }),
+    // El token va en el fragmento (#): el navegador del vendedor no lo manda al servidor al abrir la pagina.
+    onSuccess: ({ expiresAt, token }, user) =>
+      setResetLink({ expiresAt, link: `${window.location.origin}/restablecer#${token}`, user }),
+    onError: (e) => toast.error(e.message),
+  })
   const [toDelete, setToDelete] = useState<UserRow | null>(null)
   const remove = useMutation({
     mutationFn: (id: string) => api(`/users/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       // Sus leads quedaron sin responsable: la lista y el tablero cambian tambien.
       for (const key of ['catalogs', 'dashboard', 'leads', 'users']) void qc.invalidateQueries({ queryKey: [key] })
-      toast.success('Usuario eliminado')
+      toast.success(toDelete?.pending ? 'Solicitud rechazada' : 'Usuario eliminado')
       setToDelete(null)
     },
     onError: (e) => toast.error(e.message),
@@ -186,6 +251,11 @@ export function UsersPage() {
                               {u.name} {self && <span className="text-xs font-normal text-stone-400">(usted)</span>}
                             </p>
                             <p className="text-xs text-stone-500">{u.email}</p>
+                            {u.pending && (
+                              <span className="mt-1 inline-block rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
+                                Solicitud pendiente
+                              </span>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -223,25 +293,53 @@ export function UsersPage() {
                       <td className="hidden px-4 py-3 text-stone-500 sm:table-cell">{formatDate(u.createdAt)}</td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant={u.active ? 'secondary' : 'primary'}
-                            size="sm"
-                            disabled={self}
-                            onClick={() => update.mutate({ id: u.id, active: u.active === false })}
-                          >
-                            {u.active ? 'Desactivar' : 'Activar'}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            disabled={self}
-                            onClick={() => setToDelete(u)}
-                            aria-label={`Eliminar a ${u.name}`}
-                            title="Eliminar usuario"
-                            className="text-stone-400 hover:bg-red-50 hover:text-red-600"
-                          >
-                            <Trash2 />
-                          </Button>
+                          {u.pending ? (
+                            <>
+                              <Button size="sm" onClick={() => update.mutate({ id: u.id, active: true })}>
+                                <Check />
+                                Aprobar
+                              </Button>
+                              <Button variant="secondary" size="sm" onClick={() => setToDelete(u)}>
+                                <X />
+                                Rechazar
+                              </Button>
+                            </>
+                          ) : (
+                            <>
+                              {u.active && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  disabled={createResetLink.isPending}
+                                  onClick={() => createResetLink.mutate(u)}
+                                  aria-label={`Restablecer contraseña de ${u.name}`}
+                                  title="Restablecer contraseña"
+                                  className="text-stone-400 hover:text-stone-700"
+                                >
+                                  <KeyRound />
+                                </Button>
+                              )}
+                              <Button
+                                variant={u.active ? 'secondary' : 'primary'}
+                                size="sm"
+                                disabled={self}
+                                onClick={() => update.mutate({ id: u.id, active: u.active === false })}
+                              >
+                                {u.active ? 'Desactivar' : 'Activar'}
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                disabled={self}
+                                onClick={() => setToDelete(u)}
+                                aria-label={`Eliminar a ${u.name}`}
+                                title="Eliminar usuario"
+                                className="text-stone-400 hover:bg-red-50 hover:text-red-600"
+                              >
+                                <Trash2 />
+                              </Button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -253,26 +351,37 @@ export function UsersPage() {
         )}
       </Card>
       <NewUserDialog open={open} onOpenChange={setOpen} />
+      <ResetLinkDialog reset={resetLink} onClose={() => setResetLink(null)} />
       <Dialog
         open={toDelete !== null}
         onOpenChange={(o) => !o && setToDelete(null)}
-        title="Eliminar usuario"
-        description={toDelete ? `Se eliminara a ${toDelete.name} (${toDelete.email}). Esta accion no se puede deshacer.` : ''}
+        title={toDelete?.pending ? 'Rechazar solicitud' : 'Eliminar usuario'}
+        description={
+          toDelete
+            ? `Se eliminara a ${toDelete.name} (${toDelete.email}). Esta accion no se puede deshacer.`
+            : ''
+        }
         footer={
           <>
             <Button variant="secondary" onClick={() => setToDelete(null)}>
               Cancelar
             </Button>
             <Button variant="danger" disabled={remove.isPending} onClick={() => toDelete && remove.mutate(toDelete.id)}>
-              Eliminar
+              {toDelete?.pending ? 'Rechazar' : 'Eliminar'}
             </Button>
           </>
         }
       >
-        <p className="text-sm text-stone-600">
-          Sus leads quedaran <strong>sin responsable</strong> para que los reasigne, y la bitacora conserva lo que hizo. Si
-          solo debe dejar de entrar, mejor desactivelo.
-        </p>
+        {toDelete?.pending ? (
+          <p className="text-sm text-stone-600">
+            La solicitud se descarta y el correo queda libre para que la persona vuelva a pedir acceso si fue un error.
+          </p>
+        ) : (
+          <p className="text-sm text-stone-600">
+            Sus leads quedaran <strong>sin responsable</strong> para que los reasigne, y la bitacora conserva lo que hizo.
+            Si solo debe dejar de entrar, mejor desactivelo.
+          </p>
+        )}
       </Dialog>
     </>
   )

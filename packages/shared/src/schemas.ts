@@ -219,7 +219,8 @@ const strongPassword = z
   .regex(/\d/, 'Incluya al menos un numero')
 
 // Evolution y wa.me piden el numero con codigo de pais y sin simbolos; 8 digitos se toman como de Costa Rica.
-// Vacio borra el numero: ese usuario deja de recibir avisos por WhatsApp.
+// Vacio borra el numero: ese usuario deja de recibir avisos por WhatsApp. Se usa con nullish porque el
+// formulario ya convierte el vacio en null antes de enviarlo, y el API vuelve a validar lo que llega.
 const whatsappSchema = z
   .string()
   .trim()
@@ -235,7 +236,30 @@ export const userCreateSchema = z.object({
   email: z.string().trim().toLowerCase().email('Correo no valido'),
   password: strongPassword,
   role: z.enum(ROLES),
-  whatsapp: whatsappSchema.optional(),
+  whatsapp: whatsappSchema.nullish(),
+})
+
+export const CORPORATE_DOMAIN = 'craisa.com'
+
+// Registro publico desde el login: sin rol porque siempre nace Vendedor, y solo correos de la empresa
+// para que nadie de afuera llegue siquiera a la lista de solicitudes.
+export const registerSchema = z.object({
+  name: z.string().trim().min(2, 'Ingrese el nombre').max(120),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email('Correo no valido')
+    .refine((v) => v.endsWith(`@${CORPORATE_DOMAIN}`), `Use su correo @${CORPORATE_DOMAIN}`),
+  password: strongPassword,
+  whatsapp: whatsappSchema.nullish(),
+})
+
+// El token viaja en el fragmento del enlace (#): el navegador no lo manda al servidor al abrir la pagina
+// ni lo deja en el Referer; solo llega aqui cuando la persona guarda la clave nueva.
+export const passwordResetSchema = z.object({
+  token: z.string().trim().min(20, 'Enlace no valido').max(200),
+  password: strongPassword,
 })
 
 export const userUpdateSchema = z.object({
@@ -243,7 +267,7 @@ export const userUpdateSchema = z.object({
   role: z.enum(ROLES).optional(),
   active: z.boolean().optional(),
   password: strongPassword.optional(),
-  whatsapp: whatsappSchema.optional(),
+  whatsapp: whatsappSchema.nullish(),
 })
 
 export const catalogItemSchema = z.object({

@@ -21,6 +21,8 @@ export const router = createBrowserRouter([
     hydrateFallbackElement: <PageLoader />,
     children: [
       { path: '/login', element: <LoginPage /> },
+      { path: '/registro', lazy: () => import('@/features/auth/RegisterPage').then((m) => ({ Component: m.RegisterPage })) },
+      { path: '/restablecer', lazy: () => import('@/features/auth/ResetPasswordPage').then((m) => ({ Component: m.ResetPasswordPage })) },
       {
         element: (
           <RequireAuth>
