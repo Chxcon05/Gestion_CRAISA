@@ -43,7 +43,7 @@ authRouter.post('/login', loginLimiter, async (req, res) => {
   if (!user.active) throw new HttpError(401, 'INVALID_CREDENTIALS', 'Correo o contraseña incorrectos')
   setSession(res, user)
   await audit(user.id, 'LOGIN')
-  res.json({ id: user.id, name: user.name, email: user.email, role: user.role })
+  res.json({ id: user.id, name: user.name, email: user.email, role: user.role, department: user.department })
 })
 
 // La cuenta nace desactivada y sin sesion: no entra ni recibe leads hasta que un admin la aprueba en Usuarios.

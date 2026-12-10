@@ -65,6 +65,16 @@ export const ROLE_LABELS: Record<Role, string> = {
   VENDEDOR: 'Vendedor',
 }
 
+export const DEPARTMENTS = ['AGRICOLA', 'AGRICULTURA_PRECISION', 'CONSTRUCCION', 'MOVIMIENTO_CARGA'] as const
+export type Department = (typeof DEPARTMENTS)[number]
+
+export const DEPARTMENT_LABELS: Record<Department, string> = {
+  AGRICOLA: 'Agricola',
+  AGRICULTURA_PRECISION: 'Agricultura de precision',
+  CONSTRUCCION: 'Construccion',
+  MOVIMIENTO_CARGA: 'Movimiento de carga',
+}
+
 export const INTERACTION_TYPES = ['ACCION_COMPLETADA', 'ASIGNACION', 'CAMBIO_ESTADO', 'CREACION', 'MENSAJE', 'NOTA'] as const
 export type InteractionType = (typeof INTERACTION_TYPES)[number]
 

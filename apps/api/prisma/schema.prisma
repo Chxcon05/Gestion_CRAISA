@@ -38,6 +38,13 @@ enum Channel {
   WHATSAPP
 }
 
+enum Department {
+  AGRICOLA
+  AGRICULTURA_PRECISION
+  CONSTRUCCION
+  MOVIMIENTO_CARGA
+}
+
 enum InteractionType {
   ACCION_COMPLETADA
   ASIGNACION
@@ -54,23 +61,25 @@ enum NotificationType {
 }
 
 model User {
-  id                  String    @id @default(cuid())
+  id                  String      @id @default(cuid())
   name                String
-  email               String    @unique
+  email               String      @unique
   passwordHash        String
-  role                Role      @default(VENDEDOR)
-  active              Boolean   @default(true)
+  role                Role        @default(VENDEDOR)
+  active              Boolean     @default(true)
+  /// Lo elige el vendedor al registrarse; opcional porque los admins y las cuentas previas no tienen
+  department          Department?
   /// Solicitud de registro sin revisar: separa al que espera aprobacion del que se desactivo a proposito
-  pending             Boolean   @default(false)
+  pending             Boolean     @default(false)
   /// Va dentro de la cookie de sesion: subirlo al restablecer la clave invalida todas las sesiones abiertas
-  sessionVersion      Int       @default(0)
+  sessionVersion      Int         @default(0)
   /// SHA-256 del enlace de un solo uso que genera el admin; el enlace en claro nunca se guarda
-  resetTokenHash      String?   @unique
+  resetTokenHash      String?     @unique
   resetTokenExpiresAt DateTime?
   /// Numero con codigo de pais (50688887777) al que llegan los avisos de asignacion por WhatsApp
   whatsapp            String?
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
 
   assignedLeads Lead[]         @relation("LeadAssignedTo")
   createdLeads  Lead[]         @relation("LeadCreatedBy")

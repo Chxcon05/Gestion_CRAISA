@@ -46,14 +46,14 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
   }
   const user = await prisma.user.findUnique({
     where: { id: payload.sub },
-    select: { id: true, name: true, email: true, role: true, active: true, sessionVersion: true },
+    select: { id: true, name: true, email: true, role: true, department: true, active: true, sessionVersion: true },
   })
   if (!user || !user.active) throw unauthenticated('Usuario no autorizado')
   // Las cookies de antes de existir ver no lo traen: cuentan como version 0 para no cerrar sesiones al desplegar.
   if ((payload.ver ?? 0) !== user.sessionVersion) {
     throw unauthenticated('La contraseña cambio, ingrese de nuevo')
   }
-  req.user = { id: user.id, name: user.name, email: user.email, role: user.role }
+  req.user = { id: user.id, name: user.name, email: user.email, role: user.role, department: user.department }
   next()
 }
 

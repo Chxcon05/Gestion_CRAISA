@@ -23,6 +23,13 @@ test('un vendedor solicita acceso, el admin lo aprueba y entonces ingresa', asyn
   await page.getByLabel('Correo corporativo').fill(email)
   await page.getByLabel('Contraseña').fill(PASSWORD)
   await page.getByRole('button', { name: 'Enviar solicitud' }).click()
+  await expect(page.getByText('Elija su departamento')).toBeVisible()
+  await expect(page.getByText('Ingrese su telefono empresarial')).toBeVisible()
+
+  await page.getByLabel('Departamento').selectOption('CONSTRUCCION')
+
+  await page.getByLabel('WhatsApp empresarial').fill('8888-7777')
+  await page.getByRole('button', { name: 'Enviar solicitud' }).click()
   await expect(page.getByRole('heading', { name: 'Solicitud enviada' })).toBeVisible()
 
   await fillLogin(page, email, PASSWORD)
@@ -33,6 +40,8 @@ test('un vendedor solicita acceso, el admin lo aprueba y entonces ingresa', asyn
   await page.goto('/admin/usuarios')
   const row = page.getByRole('row').filter({ hasText: email })
   await expect(row.getByText('Solicitud pendiente')).toBeVisible()
+  await expect(row.getByLabel('Departamento de Laura Vega')).toHaveValue('CONSTRUCCION')
+  await expect(row.getByText('Laura Vega (Construccion)')).toBeVisible()
   await row.getByRole('button', { name: 'Aprobar' }).click()
   await expect(row.getByText('Solicitud pendiente')).toBeHidden()
 

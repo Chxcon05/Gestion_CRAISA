@@ -18,7 +18,7 @@ erDiagram
 
 | Tabla | Campos principales | Proposito |
 |---|---|---|
-| `users` | id, name, email (unico), passwordHash, role, active, whatsapp | Usuarios internos y su rol. Desactivar corta el acceso de inmediato. Con `whatsapp` (codigo de pais y numero) recibe el aviso de cada lead asignado. |
+| `users` | id, name, email (unico), passwordHash, role, department, active, whatsapp | Usuarios internos y su rol. Desactivar corta el acceso de inmediato. `department` lo elige el vendedor al registrarse. Con `whatsapp` (codigo de pais y numero) recibe el aviso de cada lead asignado. |
 | `business_lines` | id, name (unico), active | Lineas de negocio. Las define Mercadeo; el seed trae ejemplos. |
 | `products` | id, name, businessLineId, active | Productos de cada linea (unico por linea + nombre). |
 | `leads` | ver detalle abajo | Consulta comercial. |
@@ -54,6 +54,7 @@ erDiagram
 |---|---|
 | `LeadStatus` | NUEVO, ASIGNADO, CONTACTADO, EN_SEGUIMIENTO, OPORTUNIDAD, GANADO, PERDIDO, NO_APLICA (orden del embudo; NO_APLICA cierra sin contar como perdido) |
 | `Channel` | CORREO, FACEBOOK, FERIA, INSTAGRAM, LLAMADA, OTRO, SITIO_WEB, VISITA_COMERCIAL, WHATSAPP |
+| `Department` | AGRICOLA, AGRICULTURA_PRECISION, CONSTRUCCION, MOVIMIENTO_CARGA |
 | `Role` | ADMIN, VENDEDOR |
 | `InteractionType` | ACCION_COMPLETADA, ASIGNACION, CAMBIO_ESTADO, CREACION, MENSAJE, NOTA |
 | `NotificationType` | ACTIVIDAD, ASIGNACION, LEAD_AUTOMATICO |

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { ChevronDown, Inbox, LayoutDashboard, LogOut, Menu as MenuIcon, Package, Plus, ScrollText, Search, Users } from 'lucide-react'
 import { ROLE_LABELS } from '@craisa/shared'
+import { nameWithDepartment } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useLogout, useUser } from './auth'
 import { Avatar } from '@/components/states'
@@ -141,12 +142,12 @@ function UserMenu() {
     <Menu>
       <MenuTrigger className="flex items-center gap-2 rounded-lg py-1 pr-1.5 pl-1 text-left hover:bg-stone-100" aria-label="Cuenta de usuario">
         <Avatar name={user.name} className="size-8 text-xs" />
-        <span className="hidden max-w-36 truncate text-sm font-medium text-stone-800 xl:block">{user.name}</span>
+        <span className="hidden max-w-60 truncate text-sm font-medium text-stone-800 xl:block">{nameWithDepartment(user)}</span>
         <ChevronDown className="hidden size-4 text-stone-400 sm:block" />
       </MenuTrigger>
       <MenuContent>
         <MenuLabel>
-          <span className="block font-medium text-stone-900">{user.name}</span>
+          <span className="block font-medium text-stone-900">{nameWithDepartment(user)}</span>
           {ROLE_LABELS[user.role]}
         </MenuLabel>
         <MenuSeparator />

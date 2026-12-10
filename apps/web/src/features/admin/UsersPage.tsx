@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
 import { Check, Copy, KeyRound, MessageCircle, Trash2, UserPlus, X } from 'lucide-react'
-import { ROLES, ROLE_LABELS, userCreateSchema, type Role } from '@craisa/shared'
+import { DEPARTMENT_LABELS, DEPARTMENTS, ROLES, ROLE_LABELS, userCreateSchema, type Department, type Role } from '@craisa/shared'
 import type { z } from 'zod'
 import { api } from '@/lib/api'
 import { formatDate, formatDateTime } from '@/lib/format'
@@ -23,6 +23,7 @@ interface UserRow {
   name: string
   email: string
   role: Role
+  department: Department | null
   active: boolean
   pending: boolean
   whatsapp: string | null
@@ -83,6 +84,16 @@ function NewUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
             {ROLES.map((r) => (
               <option key={r} value={r}>
                 {ROLE_LABELS[r]}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+        <Field label="Departamento" htmlFor="u-department">
+          <NativeSelect id="u-department" {...register('department')}>
+            <option value="">Sin departamento</option>
+            {DEPARTMENTS.map((d) => (
+              <option key={d} value={d}>
+                {DEPARTMENT_LABELS[d]}
               </option>
             ))}
           </NativeSelect>
@@ -166,7 +177,7 @@ export function UsersPage() {
   const [open, setOpen] = useState(false)
   const users = useQuery({ queryKey: ['users'], queryFn: () => api<UserRow[]>('/users') })
   const update = useMutation({
-    mutationFn: ({ id, ...data }: { id: string; role?: Role; active?: boolean; whatsapp?: string }) =>
+    mutationFn: ({ id, ...data }: { id: string; role?: Role; active?: boolean; department?: Department | null; whatsapp?: string }) =>
       api(`/users/${id}`, { method: 'PATCH', json: data }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['users'] })
@@ -227,6 +238,9 @@ export function UsersPage() {
                   <th scope="col" className="px-4 py-2.5 font-medium">
                     Rol
                   </th>
+                  <th scope="col" className="hidden px-4 py-2.5 font-medium lg:table-cell">
+                    Departamento
+                  </th>
                   <th scope="col" className="hidden px-4 py-2.5 font-medium md:table-cell">
                     WhatsApp
                   </th>
@@ -248,7 +262,11 @@ export function UsersPage() {
                           <Avatar name={u.name} className="size-8" />
                           <div>
                             <p className="font-medium text-stone-900">
-                              {u.name} {self && <span className="text-xs font-normal text-stone-400">(usted)</span>}
+                              {u.name}{' '}
+                              {u.department && (
+                                <span className="font-normal text-stone-500">({DEPARTMENT_LABELS[u.department]})</span>
+                              )}{' '}
+                              {self && <span className="text-xs font-normal text-stone-400">(usted)</span>}
                             </p>
                             <p className="text-xs text-stone-500">{u.email}</p>
                             {u.pending && (
@@ -270,6 +288,21 @@ export function UsersPage() {
                           {ROLES.map((r) => (
                             <option key={r} value={r}>
                               {ROLE_LABELS[r]}
+                            </option>
+                          ))}
+                        </NativeSelect>
+                      </td>
+                      <td className="hidden px-4 py-3 lg:table-cell">
+                        <NativeSelect
+                          aria-label={`Departamento de ${u.name}`}
+                          value={u.department ?? ''}
+                          onChange={(ev) => update.mutate({ id: u.id, department: (ev.target.value || null) as Department | null })}
+                          className="h-8 w-48"
+                        >
+                          <option value="">Sin departamento</option>
+                          {DEPARTMENTS.map((d) => (
+                            <option key={d} value={d}>
+                              {DEPARTMENT_LABELS[d]}
                             </option>
                           ))}
                         </NativeSelect>

@@ -43,19 +43,27 @@ describe('auth', () => {
   })
 
   describe('registro con aprobacion', () => {
-    const solicitud = { name: 'Laura Vega', email: 'laura.vega@craisa.com', password: 'Ventas2026', whatsapp: '8888-7777' }
+    const solicitud = { name: 'Laura Vega', email: 'laura.vega@craisa.com', password: 'Ventas2026', department: 'MOVIMIENTO_CARGA', whatsapp: '8888-7777' }
 
     it('crea la cuenta pendiente, desactivada y como Vendedor, sin abrir sesion', async () => {
       const res = await request(app).post('/api/auth/register').send({ ...solicitud, role: 'ADMIN' })
       expect(res.status).toBe(201)
       expect(String(res.headers['set-cookie'] ?? '')).not.toMatch(/craisa_session=/)
       const user = await prisma.user.findUniqueOrThrow({ where: { email: solicitud.email } })
-      expect(user).toMatchObject({ active: false, pending: true, role: 'VENDEDOR', whatsapp: '50688887777' })
+      expect(user).toMatchObject({
+        active: false,
+        department: 'MOVIMIENTO_CARGA',
+        pending: true,
+        role: 'VENDEDOR',
+        whatsapp: '50688887777',
+      })
     })
 
-    it('rechaza otro dominio y un correo repetido', async () => {
+    it('rechaza otro dominio, la falta de telefono y un correo repetido', async () => {
       const ajeno = await request(app).post('/api/auth/register').send({ ...solicitud, email: 'laura@gmail.com' })
       expect(ajeno.status).toBe(400)
+      const sinTelefono = await request(app).post('/api/auth/register').send({ ...solicitud, whatsapp: '' })
+      expect(sinTelefono.status).toBe(400)
       expect((await request(app).post('/api/auth/register').send(solicitud)).status).toBe(409)
     })
 
@@ -77,6 +85,11 @@ describe('auth', () => {
       expect(res.body).toMatchObject({ active: true, pending: false })
       const entra = await request(app).post('/api/auth/login').send({ email: solicitud.email, password: solicitud.password })
       expect(entra.status).toBe(200)
+      // El menu de la cuenta muestra el departamento junto al nombre.
+      expect(entra.body.department).toBe('MOVIMIENTO_CARGA')
+      // Y la lista para asignar leads lo pone junto al nombre.
+      const { users } = (await admin.get('/api/catalogs')).body as { users: { department: string | null; id: string }[] }
+      expect(users.find((u) => u.id === id)?.department).toBe('MOVIMIENTO_CARGA')
       expect(await prisma.auditLog.count({ where: { action: 'USUARIO_APROBADO' } })).toBe(1)
     })
   })

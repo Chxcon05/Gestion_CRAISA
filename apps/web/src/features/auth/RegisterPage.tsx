@@ -2,8 +2,21 @@ import { useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from 'react-router'
-import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, Lock, Mail, Phone, User } from 'lucide-react'
-import { CORPORATE_DOMAIN, registerSchema } from '@craisa/shared'
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  ChevronDown,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  Phone,
+  User,
+} from 'lucide-react'
+import { CORPORATE_DOMAIN, DEPARTMENT_LABELS, DEPARTMENTS, registerSchema } from '@craisa/shared'
 import type { z } from 'zod'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -104,12 +117,30 @@ export function RegisterPage() {
           />
         </AuthField>
 
+        <AuthField id="reg-department" label="Departamento" icon={<Building2 />} error={errors.department?.message}>
+          <select
+            id="reg-department"
+            defaultValue=""
+            className={cn(inputClass, 'appearance-none pr-10')}
+            {...a11y('department')}
+            {...register('department')}
+          >
+            <option value="">Seleccione su departamento</option>
+            {DEPARTMENTS.map((d) => (
+              <option key={d} value={d}>
+                {DEPARTMENT_LABELS[d]}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-stone-400" />
+        </AuthField>
+
         <AuthField
           id="reg-whatsapp"
-          label="WhatsApp"
+          label="WhatsApp empresarial"
           icon={<Phone />}
           error={errors.whatsapp?.message}
-          hint="Opcional. Aqui le llegara el aviso de cada lead asignado."
+          hint="Use el numero de telefono de la empresa. Aqui le llegara el aviso de cada lead asignado."
         >
           <input
             id="reg-whatsapp"

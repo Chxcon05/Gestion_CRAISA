@@ -31,7 +31,7 @@ import {
 } from '@craisa/shared'
 import { useUser } from '@/app/auth'
 import { api } from '@/lib/api'
-import { formatDate, formatDateTime, relativeTime, todayIso } from '@/lib/format'
+import { formatDate, formatDateTime, nameWithDepartment, relativeTime, todayIso } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -446,7 +446,7 @@ function AssigneeCard({ lead }: { lead: LeadDetail }) {
                 )}
                 {(catalogs.data?.users ?? []).map((u) => (
                   <option key={u.id} value={u.id}>
-                    {u.name}
+                    {nameWithDepartment(u)}
                   </option>
                 ))}
               </NativeSelect>

@@ -111,7 +111,7 @@ describe('WhatsApp del usuario', () => {
 })
 
 describe('registro de vendedores', () => {
-  const base = { name: 'Laura Vega', password: 'Ventas2026' }
+  const base = { name: 'Laura Vega', password: 'Ventas2026', department: 'CONSTRUCCION', whatsapp: '8888-7777' }
 
   it('acepta el correo de la empresa y lo normaliza', () => {
     const r = registerSchema.safeParse({ ...base, email: ' Laura.Vega@CRAISA.com ' })
@@ -124,10 +124,20 @@ describe('registro de vendedores', () => {
     expect(registerSchema.safeParse({ ...base, email: 'laura@notcraisa.com' }).success).toBe(false)
   })
 
-  // El formulario envia null cuando el WhatsApp queda vacio; el API lo rechazaba y la solicitud no salia.
-  it('acepta el WhatsApp vacio que llega como null', () => {
-    const r = registerSchema.safeParse({ ...base, email: 'laura@craisa.com', whatsapp: null })
-    expect(r.success).toBe(true)
-    expect(r.data?.whatsapp).toBeNull()
+  it('exige uno de los departamentos', () => {
+    const email = 'laura@craisa.com'
+    for (const department of [undefined, null, '', 'VENTAS']) {
+      const r = registerSchema.safeParse({ ...base, email, department })
+      expect(r.error?.issues[0]?.message).toBe('Elija su departamento')
+    }
+  })
+
+  it('exige el telefono empresarial y lo normaliza', () => {
+    const email = 'laura@craisa.com'
+    expect(registerSchema.safeParse({ ...base, email }).data?.whatsapp).toBe('50688887777')
+    for (const whatsapp of ['', '   ', null, undefined]) {
+      const r = registerSchema.safeParse({ ...base, email, whatsapp })
+      expect(r.error?.issues[0]?.message).toBe('Ingrese su telefono empresarial')
+    }
   })
 })

@@ -18,7 +18,7 @@ catalogsRouter.get('/', async (_req, res) => {
     prisma.user.findMany({
       where: { active: true },
       orderBy: { name: 'asc' },
-      select: { id: true, name: true, role: true },
+      select: { department: true, id: true, name: true, role: true },
     }),
   ])
   const body: Catalogs = { lines, products, users }

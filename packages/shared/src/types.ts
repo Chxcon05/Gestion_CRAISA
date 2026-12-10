@@ -1,4 +1,4 @@
-import type { Channel, InteractionType, LeadStatus, NotificationType, Role } from './enums.ts'
+import type { Channel, Department, InteractionType, LeadStatus, NotificationType, Role } from './enums.ts'
 import type { Priority } from './priority.ts'
 import type { Granularity } from './schemas.ts'
 
@@ -10,6 +10,7 @@ export interface UserRef {
 }
 
 export interface SessionUser extends UserRef {
+  department: Department | null
   email: string
   role: Role
 }
@@ -186,7 +187,7 @@ export interface ApiErrorBody {
 export interface Catalogs {
   lines: (CatalogRef & { active: boolean })[]
   products: (CatalogRef & { active: boolean; businessLineId: string })[]
-  users: (UserRef & { role: Role })[]
+  users: (UserRef & { department: Department | null; role: Role })[]
 }
 
 export interface NotificationItem {

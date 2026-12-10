@@ -12,6 +12,7 @@ export const usersRouter = Router()
 const publicFields = {
   active: true,
   createdAt: true,
+  department: true,
   email: true,
   id: true,
   name: true,

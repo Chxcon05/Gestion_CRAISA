@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { AUDIT_ACTIONS, CHANNELS, LEAD_STATUSES, NO_ACTION_STATUSES, ROLES, type LeadStatus } from './enums.ts'
+import { AUDIT_ACTIONS, CHANNELS, DEPARTMENTS, LEAD_STATUSES, NO_ACTION_STATUSES, ROLES, type LeadStatus } from './enums.ts'
 
 const isoDate = z
   .string()
@@ -236,6 +236,8 @@ export const userCreateSchema = z.object({
   email: z.string().trim().toLowerCase().email('Correo no valido'),
   password: strongPassword,
   role: z.enum(ROLES),
+  // El select del admin manda '' para "Sin departamento".
+  department: z.enum(DEPARTMENTS).or(z.literal('')).nullish().transform((v) => v || null),
   whatsapp: whatsappSchema.nullish(),
 })
 
@@ -252,7 +254,12 @@ export const registerSchema = z.object({
     .email('Correo no valido')
     .refine((v) => v.endsWith(`@${CORPORATE_DOMAIN}`), `Use su correo @${CORPORATE_DOMAIN}`),
   password: strongPassword,
-  whatsapp: whatsappSchema.nullish(),
+  department: z.enum(DEPARTMENTS, { errorMap: () => ({ message: 'Elija su departamento' }) }),
+  // Obligatorio aqui, a diferencia del admin: sin numero el vendedor aprobado no recibe el aviso de sus leads.
+  whatsapp: z
+    .string({ required_error: 'Ingrese su telefono empresarial', invalid_type_error: 'Ingrese su telefono empresarial' })
+    .pipe(whatsappSchema)
+    .refine((v) => v !== null, 'Ingrese su telefono empresarial'),
 })
 
 // El token viaja en el fragmento del enlace (#): el navegador no lo manda al servidor al abrir la pagina
@@ -267,6 +274,8 @@ export const userUpdateSchema = z.object({
   role: z.enum(ROLES).optional(),
   active: z.boolean().optional(),
   password: strongPassword.optional(),
+  // Sin transform: undefined deja el departamento como esta y null lo quita.
+  department: z.enum(DEPARTMENTS).nullish(),
   whatsapp: whatsappSchema.nullish(),
 })
 

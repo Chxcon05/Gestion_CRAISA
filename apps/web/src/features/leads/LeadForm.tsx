@@ -15,7 +15,7 @@ import {
   type LeadDetail,
 } from '@craisa/shared'
 import { api, ApiError } from '@/lib/api'
-import { todayIso } from '@/lib/format'
+import { nameWithDepartment, todayIso } from '@/lib/format'
 import { useUser } from '@/app/auth'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -239,7 +239,7 @@ export function LeadForm({ lead }: { lead?: LeadDetail }) {
             <option value="">Seleccione...</option>
             {(catalogs.data?.users ?? []).map((u) => (
               <option key={u.id} value={u.id}>
-                {u.name}
+                {nameWithDepartment(u)}
               </option>
             ))}
           </NativeSelect>

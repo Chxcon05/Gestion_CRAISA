@@ -1,3 +1,5 @@
+import { DEPARTMENT_LABELS, type Department } from '@craisa/shared'
+
 const TZ = 'America/Costa_Rica'
 
 // Las fechas sin hora (AAAA-MM-DD) se formatean en UTC para que no se corran un dia hacia atras.
@@ -54,4 +56,8 @@ export function initials(name: string) {
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase() ?? '')
     .join('')
+}
+
+export function nameWithDepartment(user: { name: string; department: Department | null }) {
+  return user.department ? `${user.name} (${DEPARTMENT_LABELS[user.department]})` : user.name
 }
