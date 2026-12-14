@@ -42,26 +42,6 @@ export interface BoardResponse {
   columns: BoardColumn[]
 }
 
-/** Resultado de validar una fila del Excel; row es el numero de fila que ve el usuario en Excel. */
-export interface ImportRowResult {
-  contactName: string
-  /** Codigos de leads existentes, o "Fila N" de una fila anterior del mismo archivo, con el mismo telefono o correo. */
-  duplicates: string[]
-  errors: Record<string, string>
-  row: number
-}
-
-export interface ImportPreview {
-  invalid: number
-  rows: ImportRowResult[]
-  valid: number
-}
-
-export interface ImportResult {
-  codes: string[]
-  created: number
-}
-
 export interface CatalogRef {
   id: string
   name: string

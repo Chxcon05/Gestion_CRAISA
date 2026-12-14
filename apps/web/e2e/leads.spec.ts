@@ -1,4 +1,3 @@
-import ExcelJS from 'exceljs'
 import { expect, test, type Page } from '@playwright/test'
 
 const PASSWORD = 'Craisa2026!'
@@ -171,27 +170,6 @@ test('mueve un lead de etapa desde el tablero', async ({ page }) => {
   await page.getByRole('menuitem', { name: 'Contactado' }).click()
   await expect(page.getByRole('region', { name: 'Contactado' }).getByText(code, { exact: true })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Nuevo' }).getByText(code, { exact: true })).toHaveCount(0)
-})
-
-test('importa leads desde Excel', async ({ page }) => {
-  const wb = new ExcelJS.Workbook()
-  const ws = wb.addWorksheet('Leads')
-  ws.addRow(['Nombre', 'Telefono', 'Canal', 'Linea', 'Descripcion'])
-  ws.addRow(['Importado E2E Vargas', '8777-1234', 'Feria', 'Maquinaria Agricola', 'Contacto de la feria ganadera'])
-  ws.addRow(['Sin Contacto E2E', '', 'Feria', 'Maquinaria Agricola', 'Fila sin telefono ni correo'])
-  const path = test.info().outputPath('ferias.xlsx')
-  await wb.xlsx.writeFile(path)
-
-  await login(page, 'admin@craisa.test')
-  await page.goto('/leads')
-  await page.getByRole('button', { name: 'Importar' }).click()
-  await page.getByLabel('Archivo de Excel').setInputFiles(path)
-  await expect(page.getByText('1 listo para importar')).toBeVisible()
-  await expect(page.getByText('Indique telefono o correo')).toBeVisible()
-  await page.getByRole('button', { name: 'Importar 1 lead' }).click()
-  await expect(page.getByText('Se importo 1 lead')).toBeVisible()
-  await page.goto('/leads?q=Importado%20E2E%20Vargas')
-  await expect(page.getByRole('table').getByText('Importado E2E Vargas')).toBeVisible()
 })
 
 test('las pestanas de estado muestran cuantos leads hay en cada una', async ({ page }) => {

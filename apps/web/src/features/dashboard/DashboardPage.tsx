@@ -302,8 +302,13 @@ function Funnel({ data, onPick }: { data: CountItem<LeadStatus>[]; onPick: (s: L
   const total = data.reduce((a, d) => a + d.count, 0)
   const max = Math.max(1, ...data.map((d) => d.count))
   // Un solo tono para las etapas abiertas; el color se reserva para el resultado (ganado o perdido).
-  const color = (s: LeadStatus) =>
-    s === 'GANADO' ? LIME : s === 'PERDIDO' ? 'var(--color-stone-300)' : s === 'NO_APLICA' ? 'var(--color-stone-200)' : BRAND
+  const CLOSED_COLORS: Partial<Record<LeadStatus, string>> = {
+    GANADO: LIME,
+    NO_APLICA: 'var(--color-stone-200)',
+    NO_RESPONDIO: 'var(--color-rose-300)',
+    PERDIDO: 'var(--color-stone-300)',
+  }
+  const color = (s: LeadStatus) => CLOSED_COLORS[s] ?? BRAND
   const row = (d: CountItem<LeadStatus>) => {
     const pct = total ? Math.round((d.count / total) * 100) : 0
     return (

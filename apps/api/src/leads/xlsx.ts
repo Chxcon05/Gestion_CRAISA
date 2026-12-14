@@ -17,6 +17,7 @@ const STATUS_TONES: Record<LeadStatus, { fill: string; font: string }> = {
   OPORTUNIDAD: { fill: 'FFFFF7ED', font: 'FF9A3412' },
   GANADO: { fill: 'FFECFDF5', font: 'FF047857' },
   PERDIDO: { fill: 'FFF1F5F9', font: 'FF475569' },
+  NO_RESPONDIO: { fill: 'FFFFF1F2', font: 'FFBE123C' },
   NO_APLICA: { fill: 'FFF8FAFC', font: 'FF94A3B8' },
 }
 

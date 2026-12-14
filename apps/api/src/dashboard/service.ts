@@ -16,7 +16,8 @@ import { prisma } from '../lib/prisma.ts'
 import { addDays, toDate, toIsoDate, todayIso } from '../lib/dates.ts'
 import { scopeWhere } from '../leads/permissions.ts'
 
-const CONTACTED: LeadStatus[] = ['CONTACTADO', 'EN_SEGUIMIENTO', 'OPORTUNIDAD', 'GANADO', 'PERDIDO']
+// Cliente no respondio supone que alguien intento contactarlo: tambien cierra la espera de respuesta.
+const CONTACTED: LeadStatus[] = ['CONTACTADO', 'EN_SEGUIMIENTO', 'OPORTUNIDAD', 'GANADO', 'PERDIDO', 'NO_RESPONDIO']
 const HOUR = 3_600_000
 
 interface Contacted {
@@ -176,7 +177,7 @@ export async function getDashboard(
     range: { from, to },
     kpis: {
       total,
-      open: total - won - lost - n('NO_APLICA'),
+      open: total - CLOSED_STATUSES.reduce((a, s) => a + n(s), 0),
       opportunities: n('OPORTUNIDAD'),
       won,
       lost,

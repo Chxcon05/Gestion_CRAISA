@@ -23,6 +23,7 @@ enum LeadStatus {
   OPORTUNIDAD
   GANADO
   PERDIDO
+  NO_RESPONDIO
   NO_APLICA
 }
 

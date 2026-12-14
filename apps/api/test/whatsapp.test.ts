@@ -134,6 +134,16 @@ describe('webhook de Evolution', () => {
     expect(await prisma.notification.count()).toBe(0)
   })
 
+  it('si el cliente que no respondio vuelve a escribir, el mensaje va a su lead y avisa al responsable', async () => {
+    await post(text('A', 'Quiero cotizar'))
+    await prisma.lead.updateMany({ data: { status: 'NO_RESPONDIO', assignedToId: ctx.ana.id } })
+    await prisma.notification.deleteMany()
+    await post(text('B', 'Disculpe la demora, sigo interesado'))
+    expect(await prisma.lead.count()).toBe(1)
+    expect(await prisma.interaction.count({ where: { type: 'MENSAJE' } })).toBe(1)
+    expect(await prisma.notification.findMany({ select: { userId: true } })).toEqual([{ userId: ctx.ana.id }])
+  })
+
   it('ignora lo que envia la empresa, los grupos y los estados', async () => {
     const res = await post(
       event([

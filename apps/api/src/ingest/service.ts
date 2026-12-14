@@ -58,9 +58,9 @@ const isDuplicateRef = (e: unknown) =>
 type OpenLead = { id: string; code: string; assignedToId: string | null; status: LeadStatus }
 
 // Un cliente manda varios mensajes seguidos: van a la bitacora de su lead abierto y no a un lead nuevo cada uno.
-// Tras un cierre el mensaje abre un lead nuevo, salvo No aplica: un empleado que vuelve a escribir
-// no debe abrir otro lead cada vez.
-const STARTS_NEW_LEAD: LeadStatus[] = CLOSED_STATUSES.filter((s) => s !== 'NO_APLICA')
+// Tras un cierre el mensaje abre un lead nuevo, salvo No aplica (un empleado que vuelve a escribir no
+// debe abrir otro lead cada vez) y Cliente no respondio: si por fin contesta, se retoma con su historial.
+const STARTS_NEW_LEAD: LeadStatus[] = CLOSED_STATUSES.filter((s) => s !== 'NO_APLICA' && s !== 'NO_RESPONDIO')
 
 function findOpenLead(input: InboundLead): Promise<OpenLead | null> {
   if (input.contactRef) {

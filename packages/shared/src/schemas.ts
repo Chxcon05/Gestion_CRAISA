@@ -45,8 +45,10 @@ type LeadShape = z.infer<typeof leadBaseSchema>
 
 export const LOST_NO_ACTION = 'Un lead perdido no lleva proxima accion'
 export const NOT_APPLICABLE_NO_ACTION = 'Un lead que no aplica no lleva proxima accion'
+export const NO_RESPONSE_NO_ACTION = 'Un lead sin respuesta del cliente no lleva proxima accion'
 
-export const noActionMessage = (status: LeadStatus) => (status === 'NO_APLICA' ? NOT_APPLICABLE_NO_ACTION : LOST_NO_ACTION)
+export const noActionMessage = (status: LeadStatus) =>
+  status === 'NO_APLICA' ? NOT_APPLICABLE_NO_ACTION : status === 'NO_RESPONDIO' ? NO_RESPONSE_NO_ACTION : LOST_NO_ACTION
 
 // Reglas que cruzan campos; se reusan en crear, editar e importar para que el mensaje sea el mismo.
 export function leadRules(v: Partial<LeadShape>, ctx: z.RefinementCtx) {
@@ -108,20 +110,6 @@ export const duplicatesQuerySchema = z.object({
 export const mergeSchema = z.object({
   from: z.string().trim().regex(/^LEAD-\d{4}-\d{4,}$/, 'Codigo no valido'),
 })
-
-export const IMPORT_MAX_BYTES = 5_000_000
-export const IMPORT_MAX_ROWS = 1000
-
-// El Excel viaja en base64 dentro de JSON, igual que las capturas: el API no tiene multipart.
-export const importFileSchema = z.object({
-  data: z
-    .string()
-    .min(1, 'Elija un archivo')
-    .max(Math.ceil(IMPORT_MAX_BYTES / 3) * 4, 'El archivo debe pesar menos de 5 MB')
-    .regex(/^[A-Za-z0-9+/]+={0,2}$/, 'Archivo no valido'),
-  fileName: z.string().trim().min(1).max(200),
-})
-export type ImportFile = z.output<typeof importFileSchema>
 
 export const NOTE_IMAGE_MAX_BYTES = 1_500_000
 export const NOTE_IMAGES_MAX = 4

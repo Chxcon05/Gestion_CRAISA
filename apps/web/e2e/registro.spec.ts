@@ -59,7 +59,8 @@ test('un vendedor solicita acceso, el admin lo aprueba y entonces ingresa', asyn
   await expect(whatsapp).toHaveAttribute('aria-invalid', 'true')
   await whatsapp.fill('87776666')
   await whatsapp.press('Enter')
-  await expect(page.getByText('Usuario actualizado')).toBeVisible()
+  // El aviso de Aprobar puede seguir en pantalla: se mira el ultimo, y el valor de abajo confirma el guardado.
+  await expect(page.getByText('Usuario actualizado').last()).toBeVisible()
   await expect(whatsapp).toHaveValue('8777-6666')
 
   await page.context().clearCookies()

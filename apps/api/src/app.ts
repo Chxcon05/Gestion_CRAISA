@@ -34,8 +34,6 @@ export function createApp() {
   )
   // Una nota puede traer hasta cuatro capturas de 1.5 MB, que en base64 ocupan un tercio mas.
   app.use('/api/leads/:code/notes', express.json({ limit: '9mb' }))
-  // Un Excel de hasta 5 MB en base64 pesa un tercio mas.
-  app.use('/api/leads/import', express.json({ limit: '7mb' }))
   app.use(express.json({ limit: '100kb' }))
   app.use(cookieParser())
 

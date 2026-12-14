@@ -4,7 +4,6 @@ import {
   STATUS_LABELS,
   calendarQuerySchema,
   duplicatesQuerySchema,
-  importFileSchema,
   leadCreateSchema, leadFiltersSchema, leadUpdateSchema,
   mergeSchema,
   noteSchema,
@@ -21,7 +20,6 @@ import { buildOrderBy, buildWhere } from './query.ts'
 import { listInclude, toListItem } from './serialize.ts'
 import { toCsv } from './csv.ts'
 import { toXlsx } from './xlsx.ts'
-import { buildTemplate, previewImport, runImport } from './import.ts'
 import { findDuplicates } from './insights.ts'
 import { mergeLeads } from './merge.ts'
 import * as leads from './service.ts'
@@ -99,20 +97,6 @@ leadsRouter.get('/calendar', async (req, res) => {
 })
 
 const adminOnly = requireRole('ADMIN')
-
-leadsRouter.get('/import/template.xlsx', adminOnly, async (_req, res) => {
-  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-  res.setHeader('Content-Disposition', 'attachment; filename="plantilla-importar-leads.xlsx"')
-  res.send(await buildTemplate())
-})
-
-leadsRouter.post('/import/preview', adminOnly, async (req, res) => {
-  res.json(await previewImport(parse(importFileSchema, req.body)))
-})
-
-leadsRouter.post('/import', adminOnly, async (req, res) => {
-  res.json(await runImport(parse(importFileSchema, req.body), currentUser(req)))
-})
 
 leadsRouter.get('/duplicates', async (req, res) => {
   res.json(await findDuplicates(parse(duplicatesQuerySchema, req.query), currentUser(req)))

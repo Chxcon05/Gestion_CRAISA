@@ -33,6 +33,7 @@ const STAGE_POINTS: Record<LeadStatus, number> = {
   OPORTUNIDAD: 35,
   GANADO: 0,
   PERDIDO: 0,
+  NO_RESPONDIO: 0,
   NO_APLICA: 0,
 }
 

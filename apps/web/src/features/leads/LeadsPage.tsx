@@ -20,7 +20,6 @@ import {
   Plus,
   RefreshCw,
   Search,
-  Upload,
   X,
 } from 'lucide-react'
 import {
@@ -49,7 +48,6 @@ import { Avatar, EmptyState, ErrorState, PageHeader } from '@/components/states'
 import { filtersQuery, useCatalogs, useLeadFilters, useLeadMutation, useLeads, type Filters } from './hooks'
 import { BoardView } from './BoardView'
 import { CalendarView } from './CalendarView'
-import { ImportDialog } from './ImportDialog'
 import { ViewSwitch } from './ViewSwitch'
 
 type Update = (p: Partial<Filters>) => void
@@ -83,6 +81,12 @@ function PipelineBar({ counts }: { counts?: Record<LeadStatus, number> }) {
   )
 }
 
+const SHORT_TAB_LABELS: Partial<Record<LeadStatus, string>> = {
+  EN_SEGUIMIENTO: 'Seguimiento',
+  NO_RESPONDIO: 'No respondio',
+  OPORTUNIDAD: 'Oportunidad',
+}
+
 function StatusTabs({ filters, update, counts }: { filters: Filters; update: Update; counts?: Record<LeadStatus, number> }) {
   const total = counts ? Object.values(counts).reduce((a, n) => a + n, 0) : undefined
   const single = filters.status.length === 1 ? filters.status[0] : undefined
@@ -95,7 +99,7 @@ function StatusTabs({ filters, update, counts }: { filters: Filters; update: Upd
       onClick={onClick}
       title={title}
       className={cn(
-        'relative inline-flex shrink-0 items-center gap-2 py-3.5 text-sm font-medium whitespace-nowrap transition-colors',
+        'relative inline-flex shrink-0 items-center gap-1.5 py-3.5 text-sm font-medium whitespace-nowrap transition-colors',
         active ? 'text-stone-900' : 'text-stone-500 hover:text-stone-800',
       )}
     >
@@ -104,7 +108,7 @@ function StatusTabs({ filters, update, counts }: { filters: Filters; update: Upd
       {count !== undefined && (
         <span
           className={cn(
-            'min-w-6 rounded-md px-1.5 py-0.5 text-center text-[11px] font-semibold tabular-nums',
+            'min-w-5 rounded-md px-1 py-0.5 text-center text-[11px] font-semibold tabular-nums',
             active ? 'bg-brand-700 text-white' : 'bg-stone-100 text-stone-500',
           )}
         >
@@ -114,19 +118,19 @@ function StatusTabs({ filters, update, counts }: { filters: Filters; update: Upd
       {active && <span className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-brand-700" aria-hidden />}
     </button>
   )
-  // Con No aplica la fila medida paso de 1280 px y se cortaba sin barra visible. "Oportunidad" corta y gap-x-4
-  // la dejan en ~1150 px, una linea desde 1280 px de ventana; mas angosto, envuelve en vez de esconder pestanas.
+  // Con No aplica y Cliente no respondio la fila pasa de 1280 px. Las etiquetas cortas (el nombre completo va
+  // en el title) y gap-x-3 la dejan en una linea desde 1280 px de ventana; mas angosto, envuelve sin esconder.
   return (
     <div
       role="tablist"
       aria-label="Estado"
-      className="flex gap-x-4 overflow-x-auto border-b border-stone-200 px-4 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:px-6 [&::-webkit-scrollbar]:hidden"
+      className="flex gap-x-3 overflow-x-auto border-b border-stone-200 px-4 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:px-6 [&::-webkit-scrollbar]:hidden"
     >
       {tab('all', 'Todos', total, filters.status.length === 0, () => update({ status: [] }))}
       {LEAD_STATUSES.map((s) =>
         tab(
           s,
-          s === 'OPORTUNIDAD' ? 'Oportunidad' : STATUS_LABELS[s],
+          SHORT_TAB_LABELS[s] ?? STATUS_LABELS[s],
           counts?.[s],
           single === s,
           () => update({ status: [s] }),
@@ -633,9 +637,7 @@ export function LeadsPage() {
   const leads = useLeads(filters)
   const data = leads.data
   const qc = useQueryClient()
-  const user = useUser()
   const [reloading, setReloading] = useState(false)
-  const [importing, setImporting] = useState(false)
 
   // Un WhatsApp de un cliente con lead abierto no crea fila nueva, entra a su bitacora: por eso se recargan
   // tambien el detalle, la campana y el tablero, y se confirma con un aviso aunque la lista no cambie.
@@ -670,12 +672,6 @@ export function LeadsPage() {
                 Exportar a Excel
               </a>
             </Button>
-            {user.role === 'ADMIN' && (
-              <Button variant="secondary" onClick={() => setImporting(true)} title="Carga leads desde un archivo de Excel">
-                <Upload />
-                Importar
-              </Button>
-            )}
             <Button asChild className="hidden sm:inline-flex">
               <Link to="/leads/nuevo">
                 <Plus />
@@ -758,7 +754,6 @@ export function LeadsPage() {
           )
         )}
       </Card>
-      <ImportDialog open={importing} onOpenChange={setImporting} />
     </>
   )
 }

@@ -53,7 +53,7 @@ npm run build       # compilacion de la web
 - **Lineas y productos.** Son las secciones y equipos del sitio web de CRAISA. Si cambia el catalogo, Mercadeo los ajusta en **Productos**.
 - **Duplicados.** Se avisa cuando el telefono o el correo ya existen, pero no se bloquea el registro: lo decide el vendedor. Solo el administrador puede fusionar dos leads, y la fusion no se puede deshacer.
 - **Archivos adjuntos.** La bitacora acepta capturas (PNG, JPG o WebP); no hay adjuntos de otro tipo, como cotizaciones en PDF.
-- **Importacion.** Solo archivos .xlsx, hasta 5 MB y 1000 filas. Los duplicados se avisan pero se importan igual.
+- **Importacion.** No hay carga masiva desde Excel: los leads se registran uno por uno o entran por las integraciones.
 - **Tablero.** Muestra hasta 50 leads por columna; el resto se ve en la tabla. En el celular no se arrastra: se usa el menu Mover a.
 - **Contrasenas.** No hay recuperacion de contrasena por correo; la restablece un administrador. Tampoco hay inicio de sesion unico con las cuentas corporativas.
 - **Graficos.** El dashboard cuenta leads por fecha de ingreso. No mide tiempos de respuesta ni conversion entre etapas.

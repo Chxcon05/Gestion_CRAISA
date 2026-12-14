@@ -94,6 +94,12 @@ export function StatusDialog({ lead, open, onOpenChange, initial }: Props) {
             proxima accion; si vuelve a escribir, el mensaje entra a este mismo lead sin avisar a nadie.
           </p>
         )}
+        {status === 'NO_RESPONDIO' && (
+          <p className="text-sm text-stone-500">
+            Para el cliente que no contesto los intentos de contacto. No cuenta como perdido y se quita la proxima
+            accion; si vuelve a escribir, el mensaje entra a este mismo lead y se avisa al responsable.
+          </p>
+        )}
         {status === 'PERDIDO' && (
           <Field
             label="Motivo de perdida"

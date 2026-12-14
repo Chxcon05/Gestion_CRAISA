@@ -135,6 +135,17 @@ describe('seguimiento', () => {
     expect(patch.body.error.fields.nextAction).toBe('Un lead que no aplica no lleva proxima accion')
   })
 
+  it('cliente no respondio cierra el lead sin motivo y le quita la proxima accion', async () => {
+    const { agent, res } = await create('ana@t.cr', { nextAction: 'Llamar', nextActionAt: '2026-11-20' })
+    const code = res.body.code
+    const closed = await agent.post(`/api/leads/${code}/status`).send({ status: 'NO_RESPONDIO' })
+    expect(closed.body).toMatchObject({ status: 'NO_RESPONDIO', lossReason: null, nextAction: null, nextActionAt: null })
+    expect(closed.body.priority.level).toBeNull()
+
+    const patch = await agent.patch(`/api/leads/${code}`).send({ nextAction: 'Llamar de nuevo' })
+    expect(patch.body.error.fields.nextAction).toBe('Un lead sin respuesta del cliente no lleva proxima accion')
+  })
+
   it('no registra un lead perdido con proxima accion', async () => {
     const { res } = await create('ana@t.cr', { status: 'PERDIDO', lossReason: 'Precio', nextAction: 'Llamar' })
     expect(res.status).toBe(400)

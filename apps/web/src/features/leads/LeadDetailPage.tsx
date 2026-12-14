@@ -12,6 +12,7 @@ import {
   MessageCircle,
   Pencil,
   Phone,
+  PhoneOff,
   Trash2,
   UserRound,
   UserX,
@@ -25,6 +26,7 @@ import {
   NOTE_IMAGES_MAX,
   ROLES_WITH_GLOBAL_SCOPE,
   STATUS_LABELS,
+  noActionMessage,
   type DuplicateMatch,
   type LeadDetail,
   type LeadStatus,
@@ -51,10 +53,11 @@ import { stripDataUrl, toNoteImage } from './images'
 // Salidas del embudo sin venta; van aparte de la linea de etapas porque no son un paso mas.
 const EXITS = [
   { status: 'PERDIDO', icon: XCircle, idle: 'Marcar como perdido', title: undefined },
+  { status: 'NO_RESPONDIO', icon: PhoneOff, idle: 'Cliente no respondio', title: 'El cliente no contesto los intentos de contacto' },
   { status: 'NO_APLICA', icon: UserX, idle: 'No aplica', title: 'No es un cliente: empleado, proveedor u otro' },
 ] as const
 
-const FUNNEL: readonly LeadStatus[] = LEAD_STATUSES.filter((s) => s !== 'NO_APLICA' && s !== 'PERDIDO')
+const FUNNEL: readonly LeadStatus[] = LEAD_STATUSES.filter((s) => !EXITS.some((e) => e.status === s))
 
 function Stepper({ lead, onPick }: { lead: LeadDetail; onPick: (s: LeadStatus) => void }) {
   const current = FUNNEL.indexOf(lead.status)
@@ -358,8 +361,7 @@ function NextActionCard({ lead }: { lead: LeadDetail }) {
           </form>
         ) : lost ? (
           <p className="text-sm text-stone-500">
-            {lead.status === 'NO_APLICA' ? 'No aplica' : 'Lead perdido'}, no lleva proxima accion. Si se retoma, cambie
-            primero el estado.
+            {noActionMessage(lead.status)}. Si se retoma, cambie primero el estado.
           </p>
         ) : lead.nextAction ? (
           <>
@@ -736,8 +738,9 @@ export function LeadDetailPage() {
         }
       >
         <p className="text-sm text-stone-600">
-          Si el lead solo dejo de ser relevante, considere marcarlo como <strong>{STATUS_LABELS.PERDIDO}</strong>, o como{' '}
-          <strong>{STATUS_LABELS.NO_APLICA}</strong> si no era un cliente: asi se conserva el historial en el tablero.
+          Si el lead solo dejo de ser relevante, considere marcarlo como <strong>{STATUS_LABELS.PERDIDO}</strong>,{' '}
+          <strong>{STATUS_LABELS.NO_RESPONDIO}</strong> o <strong>{STATUS_LABELS.NO_APLICA}</strong> si no era un cliente:
+          asi se conserva el historial en el tablero.
         </p>
       </Dialog>
     </>

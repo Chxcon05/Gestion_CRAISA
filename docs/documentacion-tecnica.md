@@ -48,7 +48,7 @@ apps/api/
     env.ts         variables de entorno validadas
     audit/         consulta del registro de auditoria
     auth/          login, logout, me, requireAuth, requireRole
-    leads/         rutas, servicio, permisos, filtros, CSV, tablero y calendario, importacion, fusion
+    leads/         rutas, servicio, permisos, filtros, CSV, tablero y calendario, fusion
     notifications/ avisos de la campana y acciones vencidas
     dashboard/     agregados por estado, canal, linea y periodo
     catalogs/      lineas y productos
@@ -78,9 +78,6 @@ Todas las rutas usan el prefijo `/api` y, salvo login y health, requieren sesion
 | GET /leads/export.csv | Todos | Mismas filas en CSV (separador ;), para integraciones. |
 | GET /leads/board | Todos | Tablero: por estado, el total y hasta 50 leads (abiertos por prioridad, cerrados por ultima actualizacion). Mismos filtros que el listado, sin status ni paginacion. |
 | GET /leads/calendar | Todos | Leads abiertos con proxima accion en month=AAAA-MM; si el mes contiene hoy, tambien los vencidos. Mismos filtros que el tablero. |
-| GET /leads/import/template.xlsx | ADMIN | Plantilla de importacion con listas de canal, linea y responsable. |
-| POST /leads/import/preview | ADMIN | Revisa un Excel (`{ fileName, data }` en base64, hasta 5 MB y 1000 filas): errores por fila y posibles duplicados. No crea nada. |
-| POST /leads/import | ADMIN | Crea las filas validas del mismo archivo, con codigo, bitacora y aviso al responsable. |
 | POST /leads | Todos | Registrar lead. |
 | GET /leads/:code | Todos | Detalle con bitacora y permisos (canEdit, canDelete). |
 | PATCH /leads/:code | Editor del lead | Editar datos, proxima accion o responsable. |
@@ -105,7 +102,7 @@ Hay dos roles. Mercadeo usa el rol Administrador.
 | Ver leads, dashboard y exportar | Todos | Solo asignados a el o registrados por el |
 | Registrar lead | Asigna a cualquiera | Solo a si mismo |
 | Editar, cambiar estado, notas | Todos | Los suyos |
-| Eliminar, fusionar e importar leads | Si | No |
+| Eliminar y fusionar leads | Si | No |
 | Auditoria, usuarios y productos | Si | No |
 
 El alcance se aplica en el servidor (`apps/api/src/leads/permissions.ts`) en todas las consultas, incluidas la exportacion y el dashboard. Un lead fuera del alcance responde 404, para no confirmar que existe.
@@ -138,7 +135,7 @@ Los canales digitales crean el lead sin intervencion de una persona. Cada canal 
   - **Clave:** header `x-ingest-key` (o `?key=` en la URL) igual a `EVOLUTION_WEBHOOK_SECRET`, comparado en tiempo constante. Clave mala: 401. Clave buena: siempre 200, para que Evolution no reintente. Sin el secreto la ruta responde 404.
   - **Que entra:** solo el evento `messages.upsert`. Se ignora lo que envia la empresa (`fromMe`), los grupos (`@g.us`), los estados (`@broadcast`), los canales (`@newsletter`), las reacciones y los mensajes borrados. Si el chat llega como `@lid`, el numero se toma de `remoteJidAlt` o `senderPn`; si no hay, se descarta.
   - **Texto:** `conversation`, `extendedTextMessage`, botones y listas usan su texto; imagenes, audios y documentos usan el pie o "Imagen sin texto". Los mensajes temporales y de una sola vista se desenvuelven.
-  - **Un lead por cliente:** si el telefono (ultimos 8 digitos, como la deteccion de duplicados) tiene un lead que no esta Ganado ni Perdido, el mensaje entra a su bitacora como `MENSAJE` y el responsable (o, si aun no tiene, los administradores) recibe un aviso en la campana. Si no, se crea un lead Nuevo sin responsable. Un lead en No aplica (empleados, proveedores) tambien recibe los mensajes de su numero, pero sin aviso, para no abrir un lead nuevo cada vez que escriben.
+  - **Un lead por cliente:** si el telefono (ultimos 8 digitos, como la deteccion de duplicados) tiene un lead que no esta Ganado ni Perdido, el mensaje entra a su bitacora como `MENSAJE` y el responsable (o, si aun no tiene, los administradores) recibe un aviso en la campana. Si no, se crea un lead Nuevo sin responsable. Un lead en No aplica (empleados, proveedores) tambien recibe los mensajes de su numero, pero sin aviso, para no abrir un lead nuevo cada vez que escriben. Un lead en Cliente no respondio tambien recibe los mensajes de su numero, y con aviso al responsable, para retomarlo con su historial.
   - **Reintentos:** el id del mensaje se guarda en `leads.externalRef` o `interactions.externalRef` (los dos unicos); un reintento no duplica nada.
   - **Aviso al vendedor:** al asignar un lead a un usuario con WhatsApp (pantalla Usuarios), el API manda por Evolution (`POST /message/sendText/{EVOLUTION_INSTANCE}`) el codigo, el cliente, la consulta, el enlace `wa.me` del cliente y el enlace al lead en `APP_URL` (`apps/api/src/notifications/whatsapp.ts`). Sale despues de guardar y sin esperar: si Evolution falla, solo se registra en el log. Nadie recibe aviso de una asignacion que hizo el mismo. **Pausado** desde 2026-12-08 con `ASSIGNMENT_NOTICES_ENABLED = false` en ese archivo.
   - **Puesta en marcha local:**

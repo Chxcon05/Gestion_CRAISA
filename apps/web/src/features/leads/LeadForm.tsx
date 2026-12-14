@@ -11,6 +11,7 @@ import {
   ROLES_WITH_GLOBAL_SCOPE,
   STATUS_LABELS,
   leadCreateSchema,
+  noActionMessage,
   type LeadCreateInput,
   type LeadDetail,
 } from '@craisa/shared'
@@ -259,7 +260,7 @@ export function LeadForm({ lead }: { lead?: LeadDetail }) {
         )}
         {lost ? (
           <p className="text-sm text-stone-500 sm:col-span-2">
-            {shownStatus === 'NO_APLICA' ? 'Un lead que no aplica' : 'Un lead perdido'} no lleva proxima accion.
+            {noActionMessage(shownStatus!)}.
           </p>
         ) : (
           <>
