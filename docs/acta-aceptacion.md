@@ -11,7 +11,7 @@ Verificado el 11/11/2026 con datos ficticios. La prueba `apps/web/e2e/aceptacion
 | 3 | Actualizar su estado | **Actualizar estado** o la linea de etapas, con nota en la bitacora. Perdido exige motivo. Se actualizan la fecha de ultima actualizacion y la proxima accion. | e2e `aceptacion` paso 3; `leads.spec` (perdido con motivo); api `seguimiento` (4 pruebas) |
 | 4 | Visualizar los datos en los indicadores | **Inicio**: acciones del dia, totales, embudo por estado, canal, linea y evolucion por periodo. Con el periodo **Todo** coincide con el listado. | e2e `aceptacion` paso 4 (el total y el estado suben en 1); api `dashboard` (4 pruebas) |
 | 5 | Exportar registros autorizados | **Exportar a Excel** descarga lo filtrado. Cada rol exporta solo lo que puede ver: un vendedor no recibe leads de otros. | e2e `aceptacion` paso 5; `leads.spec` (el CSV tiene las mismas filas que el listado); api `exportacion CSV` y `csv` |
-| 6 | Consultar la documentacion para el mantenimiento | `README.md` (instalacion), `docs/documentacion-tecnica.md`, `docs/modelo-datos.md`, `docs/mantenimiento.md`, `docs/manual-usuario.md`, `docs/pruebas-y-limitaciones.md` y `docs/guion-demo.md`. | Revision manual |
+| 6 | Consultar la documentacion para el mantenimiento | `README.md` (instalacion), `docs/documentacion-tecnica.md`, `docs/modelo-datos.md`, `docs/mantenimiento.md`, `docs/manual-usuario.md` y `docs/pruebas-y-limitaciones.md`. | Revision manual |
 
 ## Resultado de la verificacion
 

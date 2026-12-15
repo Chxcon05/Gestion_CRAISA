@@ -82,7 +82,6 @@ Si el API dice `Can't reach database server at localhost:5432`, la base esta apa
 - [Acta de verificacion de entrega](docs/acta-aceptacion.md)
 - [Documentacion tecnica](docs/documentacion-tecnica.md)
 - [Guia de mantenimiento](docs/mantenimiento.md)
-- [Guion de la demostracion](docs/guion-demo.md)
 - [Manual de usuario](docs/manual-usuario.md)
 - [Modelo de datos](docs/modelo-datos.md)
 - [Pruebas y limitaciones](docs/pruebas-y-limitaciones.md)
