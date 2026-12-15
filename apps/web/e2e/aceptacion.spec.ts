@@ -56,6 +56,8 @@ test('criterios de entrega de punta a punta', async ({ page, browser }) => {
   await dialog.getByText('Contactado', { exact: true }).click()
   await dialog.getByLabel('Nota de gestion').fill('Se envio ficha tecnica')
   await dialog.getByRole('button', { name: 'Guardar' }).click()
+  // El texto de la nota tambien esta en el dialogo: sin esperar a que cierre, se leia el indicador antes de guardar.
+  await expect(dialog).toBeHidden()
   await expect(page.getByText('Se envio ficha tecnica')).toBeVisible()
 
   // 4. Verlo reflejado en los indicadores

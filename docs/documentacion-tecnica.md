@@ -3,6 +3,9 @@
 ## Arquitectura
 
 ```
+Correo (IMAP), Evolution (WhatsApp), Meta, sitio web
+                          |
+                          v
 apps/web (React + Vite)  --/api-->  apps/api (Express 5)  --Prisma-->  PostgreSQL
                 \                        /
                  packages/shared (Zod, enums, tipos)
@@ -10,7 +13,8 @@ apps/web (React + Vite)  --/api-->  apps/api (Express 5)  --Prisma-->  PostgreSQ
 
 - **Desarrollo:** Vite sirve la web en el puerto 3000 y redirige `/api` al API en el 8081. Al ser el mismo origen, la cookie de sesion funciona sin configurar CORS.
 - **Produccion:** `npm run build` y luego `npm start`. El proceso del API sirve tambien `apps/web/dist`.
-- **`packages/shared`** contiene los esquemas de validacion, los enums y sus etiquetas. El formulario y el servidor validan con el mismo codigo, asi que los mensajes coinciden.
+- **`packages/shared`** contiene los esquemas de validacion, los enums y sus etiquetas, y el calculo de la prioridad. El formulario y el servidor validan con el mismo codigo, asi que los mensajes coinciden.
+- **Al arrancar**, el API calcula la prioridad de los leads que no la tengan y, si el correo esta configurado, empieza a revisar el buzon.
 
 ## Revision de tecnologias
 
@@ -33,6 +37,7 @@ La base (React + Express + PostgreSQL) es adecuada para una herramienta interna 
 | Tailwind 4 + componentes sobre Radix | Interfaz consistente y accesible: foco, teclado y lectores de pantalla en dialogos, menus y popovers. |
 | TanStack Query | Cache, estados de carga y error, y refresco del listado y del dashboard tras cada cambio. |
 | Recharts, cargado solo en el dashboard | Cada pantalla se descarga al visitarla; el login y el listado no cargan graficos. |
+| ExcelJS | El Excel sale con formato, filtros y fechas reales, que un CSV no puede llevar. |
 | Vitest + Supertest + Playwright | Pruebas de reglas, de API contra una base real y de flujos en el navegador. |
 
 Se descarto Next.js porque no hay paginas publicas, SEO ni renderizado en servidor que lo justifiquen. Usar un CRM comercial es una decision de CRAISA (ver Alcance en el README).
@@ -47,51 +52,77 @@ apps/api/
     server.ts      arranque y servido de la web compilada
     env.ts         variables de entorno validadas
     audit/         consulta del registro de auditoria
-    auth/          login, logout, me, requireAuth, requireRole
-    leads/         rutas, servicio, permisos, filtros, CSV, tablero y calendario, fusion
-    notifications/ avisos de la campana y acciones vencidas
-    dashboard/     agregados por estado, canal, linea y periodo
+    auth/          login, logout, me, registro, restablecer contrasena, requireAuth, requireRole
     catalogs/      lineas y productos
-    users/         gestion de usuarios
-    lib/           errores HTTP, prisma, auditoria, fechas
+    dashboard/     agregados por estado, canal, linea y periodo, y tiempo de respuesta
+    ingest/        captura automatica: correo, Meta, sitio web y WhatsApp
+    leads/         rutas, servicio, permisos, filtros, CSV, Excel, tablero y calendario, duplicados, prioridad, fusion
+    lib/           errores HTTP, prisma, auditoria, fechas, envio por Evolution
+    notifications/ avisos de la campana, acciones vencidas y aviso por WhatsApp (pausado)
+    users/         gestion de usuarios y primer administrador
   test/            pruebas de API y servidor para e2e
 apps/web/src/
-  app/             router, layout, sesion y guardas por rol
-  components/      UI base y componentes comunes
+  app/             router, layout, busqueda rapida (Ctrl+K), sesion y guardas por rol
+  components/      UI base y componentes comunes, modo oscuro
   features/        admin, auth, dashboard, leads, notifications
   lib/             cliente HTTP y formatos es-CR
+apps/web/public/   logo, favicon y tema.js (aplica el modo oscuro antes de pintar)
 apps/web/e2e/      pruebas Playwright
-packages/shared/   enums, esquemas y tipos de respuesta
+packages/shared/   enums, esquemas, prioridad y tipos de respuesta
+docker-compose.yml PostgreSQL (db) y, con el perfil whatsapp, Evolution API
+railway.json       compilacion y arranque en Railway
 ```
 
 ## API
 
-Todas las rutas usan el prefijo `/api` y, salvo login y health, requieren sesion. Los errores tienen la forma `{ error: { code, message, fields } }`.
+Todas las rutas usan el prefijo `/api`. Requieren sesion salvo las de `/auth` marcadas como publicas, `/health` y `/ingest`, que se autentica por canal. Los errores tienen la forma `{ error: { code, message, fields } }`.
+
+### Acceso
 
 | Metodo y ruta | Roles | Descripcion |
 |---|---|---|
-| POST /auth/login | Publico | Inicia sesion (cookie craisa_session, 8 h). Limite de 10 intentos cada 15 min. |
-| POST /auth/logout | Publico | Cierra la sesion. |
+| GET /health | Publico | Responde `{ ok: true }`. No consulta la base. |
 | GET /auth/me | Todos | Usuario actual. |
-| GET /leads | Todos | Listado paginado. Filtros: q, status, channel, businessLineId, assignedToId (none = sin asignar), from, to, overdue=1, sort, dir, page, pageSize. |
-| GET /leads/export.xlsx | Todos | Excel con formato: mismos filtros, sin paginar (maximo 10 000 filas). Lo usa el boton Exportar. |
-| GET /leads/export.csv | Todos | Mismas filas en CSV (separador ;), para integraciones. |
+| POST /auth/login | Publico | Inicia sesion (cookie craisa_session, 8 h). Una solicitud sin aprobar responde 403 `PENDING_APPROVAL`, solo con la contrasena correcta. |
+| POST /auth/logout | Publico | Cierra la sesion. |
+| POST /auth/register | Publico | Solicitud de acceso: nombre, correo `@craisa.com`, departamento, WhatsApp y contrasena. Crea un Vendedor pendiente y sin acceso. |
+| POST /auth/reset | Publico | Cambia la contrasena con `{ token, password }` de un enlace vigente. No abre sesion. |
+
+### Leads
+
+| Metodo y ruta | Roles | Descripcion |
+|---|---|---|
+| GET /leads | Todos | Listado paginado, con el conteo por estado. Filtros: q, status, channel, businessLineId, assignedToId (none = sin asignar), from, to, overdue=1, due (today, week), sort, dir, page, pageSize (5 a 100). |
+| POST /leads | Todos | Registrar lead. |
 | GET /leads/board | Todos | Tablero: por estado, el total y hasta 50 leads (abiertos por prioridad, cerrados por ultima actualizacion). Mismos filtros que el listado, sin status ni paginacion. |
 | GET /leads/calendar | Todos | Leads abiertos con proxima accion en month=AAAA-MM; si el mes contiene hoy, tambien los vencidos. Mismos filtros que el tablero. |
-| POST /leads | Todos | Registrar lead. |
+| GET /leads/duplicates | Todos | Hasta 5 leads con el mismo email o phone (ultimos 8 digitos); exclude omite un codigo. Busca en todos los leads y `canOpen` dice si el usuario puede abrir cada uno. |
+| GET /leads/export.csv | Todos | Mismas filas que el Excel en CSV (separador ;), para integraciones. |
+| GET /leads/export.xlsx | Todos | Excel con formato: mismos filtros que el listado, sin paginar (maximo 10 000 filas). Lo usan los botones de exportar. |
 | GET /leads/:code | Todos | Detalle con bitacora y permisos (canEdit, canDelete). |
-| PATCH /leads/:code | Editor del lead | Editar datos, proxima accion o responsable. |
-| POST /leads/:code/status | Editor del lead | Cambiar estado con nota y motivo de perdida. |
-| POST /leads/:code/notes | Editor del lead | Agregar nota a la bitacora. |
-| POST /leads/:code/merge | ADMIN | Fusiona `{ from }` en este lead: completa sus campos vacios, le pasa bitacora, capturas y avisos, y borra el otro. |
+| PATCH /leads/:code | Editor del lead | Editar datos, proxima accion o responsable. No cambia el estado, salvo el paso de Nuevo a Asignado al poner el primer responsable. |
 | DELETE /leads/:code | ADMIN | Eliminar. |
+| GET /leads/:code/attachments/:id | Todos | Captura de una nota. |
+| POST /leads/:code/merge | ADMIN | Fusiona `{ from }` en este lead: completa sus campos vacios, le pasa bitacora, capturas y avisos, y borra el otro. |
+| POST /leads/:code/next-action/complete | Editor del lead | Pasa la proxima accion a la bitacora y la borra del lead. |
+| POST /leads/:code/notes | Editor del lead | Agregar nota `{ content, images }`: hasta 4 imagenes en base64 (PNG, JPG o WebP) de 1.5 MB. |
+| POST /leads/:code/status | Editor del lead | Cambiar estado con nota y, si es Perdido, motivo. |
+
+"Todos" significa dentro del alcance de cada rol: ver [Permisos](#permisos).
+
+### Lo demas
+
+| Metodo y ruta | Roles | Descripcion |
+|---|---|---|
 | GET /audit | ADMIN | Registro de auditoria paginado. Filtros: action, userId, from, to (dias de Costa Rica), page, pageSize. |
-| GET /dashboard | Todos | from, to, granularity (day, week, month). |
 | GET /catalogs | Todos | Lineas, productos y usuarios activos. |
 | POST, PATCH y DELETE /catalogs/lines, /catalogs/products | ADMIN | Crear, renombrar, activar y eliminar lineas y productos. DELETE responde 409 si algun lead los usa; una linea se borra con sus productos. |
+| GET /dashboard | Todos | from, to, granularity (day, week, month). Sin granularity la elige el API segun lo que abarque el periodo. |
+| GET y POST /ingest/meta, POST /ingest/web, POST /ingest/whatsapp | Clave o firma del canal | Ver [Captura automatica](#captura-automatica-de-leads). |
 | GET /notifications | Todos | Ultimos 20 avisos del usuario, cuantos sin leer y cuantas acciones vencidas ve. |
 | POST /notifications/:id/read, /notifications/read-all | Todos | Marcar uno o todos los avisos propios como leidos. |
-| GET, POST, PATCH y DELETE /users | ADMIN | Gestion de usuarios. Un admin no puede eliminarse a si mismo. |
+| GET, POST, PATCH y DELETE /users | ADMIN | Gestion de usuarios. Activar una solicitud pendiente la aprueba. Un admin no puede eliminarse, desactivarse ni quitarse el rol a si mismo. |
+| POST /users/:id/reset-link | ADMIN | Genera el enlace para restablecer la contrasena y devuelve `{ token, expiresAt }` una sola vez. Anula el anterior. |
 
 ## Permisos
 
@@ -102,19 +133,44 @@ Hay dos roles. Mercadeo usa el rol Administrador.
 | Ver leads, dashboard y exportar | Todos | Solo asignados a el o registrados por el |
 | Registrar lead | Asigna a cualquiera | Solo a si mismo |
 | Editar, cambiar estado, notas | Todos | Los suyos |
+| Reasignar | A cualquiera | Solo a si mismo |
 | Eliminar y fusionar leads | Si | No |
-| Auditoria, usuarios y productos | Si | No |
+| Auditoria, productos y usuarios | Si | No |
 
-El alcance se aplica en el servidor (`apps/api/src/leads/permissions.ts`) en todas las consultas, incluidas la exportacion y el dashboard. Un lead fuera del alcance responde 404, para no confirmar que existe.
+El alcance se aplica en el servidor (`apps/api/src/leads/permissions.ts`) en todas las consultas, incluidas la exportacion y el dashboard. Un lead fuera del alcance responde 404, para no confirmar que existe. La excepcion a proposito es el aviso de duplicados: muestra codigo, nombre, empresa, estado y responsable de leads ajenos, para que dos vendedores no atiendan al mismo cliente sin saberlo.
 
 ## Seguridad
 
-- **Contrasenas:** bcrypt (costo 10). El login responde igual y tarda lo mismo exista o no el correo.
-- **Sesion:** JWT en cookie httpOnly, SameSite=Lax y Secure en produccion. El usuario se consulta en cada peticion, asi que desactivarlo o cambiar su rol surte efecto de inmediato.
-- **Arranque:** el API no arranca sin JWT_SECRET (minimo 32 caracteres en produccion).
-- **Cabeceras y cuerpo:** helmet para las cabeceras HTTP y limite de 100 KB en el cuerpo JSON.
+- **Contrasenas:** bcrypt (costo 10), minimo 8 caracteres con letras y numeros. El login responde igual y tarda lo mismo exista o no el correo.
+- **Sesion:** JWT (HS256) en cookie httpOnly, SameSite=Lax y Secure en produccion. El usuario se consulta en cada peticion, asi que desactivarlo o cambiar su rol surte efecto de inmediato. La cookie lleva `sessionVersion`: cambiar la contrasena cierra las sesiones abiertas.
+- **Solicitud de acceso:** solo correos `@craisa.com`. El sistema no verifica que el correo sea de quien lo escribe: lo confirma el administrador al aprobar.
+- **Enlace de contrasena:** 32 bytes aleatorios, un solo uso, 24 horas. En la base queda solo el SHA-256. Va en el fragmento de la URL (`/restablecer#...`), que el navegador no manda al servidor. No se genera para cuentas pendientes ni desactivadas.
+- **Limites por IP, solo en produccion:** 10 ingresos fallidos cada 15 minutos, 5 solicitudes de acceso por hora y 10 usos del enlace cada 15 minutos. El contador vive en memoria del proceso.
+- **Arranque:** el API no arranca sin JWT_SECRET (minimo 16 caracteres; 32 en produccion).
+- **Cabeceras:** helmet. Su CSP bloquea scripts en linea; por eso `tema.js` es un archivo aparte.
+- **Tamano del cuerpo:** 100 KB en general, 1 MB en los webhooks de Meta y WhatsApp y 9 MB en las notas con capturas. Al pasarse responde 413.
+- **Capturas:** el tipo se decide por los primeros bytes del archivo y no por lo que declara el navegador. Solo las ve quien ve el lead.
 - **Exportacion:** el CSV neutraliza la inyeccion de formulas en celdas que empiezan con igual, mas, menos o arroba.
-- **Auditoria:** ingresos, exportaciones, borrados y cambios de usuarios quedan en audit_logs.
+- **Auditoria:** ingresos, solicitudes, contrasenas, exportaciones, leads automaticos, fusiones, borrados y cambios de usuarios quedan en audit_logs.
+
+## Prioridad de los leads
+
+`scoreLead()` (`packages/shared/src/priority.ts`) suma puntos de 0 a 100. Alta desde 80, Media desde 60. Los leads cerrados quedan en 0 y sin nivel.
+
+| Criterio | Puntos |
+|---|---|
+| Etapa | Nuevo o Asignado 10, Contactado 15, En seguimiento 25, Oportunidad comercial 35 |
+| Canal | Facebook o Instagram 5, Otro 10, Correo, Sitio web o WhatsApp 15, Feria o Llamada 20, Visita comercial 25 |
+| Consulta de una empresa | 15 |
+| Dejo telefono y correo | 10 |
+| Producto de interes definido | 10 |
+| Descripcion de 80 caracteres o mas | 5 |
+
+El puntaje se guarda en `leads.score` para ordenar, y se recalcula con cada cambio que lo afecte. Los motivos se arman al leer el lead.
+
+## Tiempo de respuesta
+
+Se mide desde que se crea el lead hasta su primer paso a Contactado o a un estado posterior (incluidos Ganado, Perdido y Cliente no respondio; No aplica no cuenta). Los leads registrados ya contactados quedan fuera. "Sin contactar" son los abiertos que aun no llegan ahi.
 
 ## Captura automatica de leads
 
@@ -130,6 +186,7 @@ Los canales digitales crean el lead sin intervencion de una persona. Cada canal 
   - **Ventana:** cada pasada mira los correos de las ultimas `MAIL_LOOKBACK_HOURS` horas (48 por defecto); al activarla la primera vez se importan esos correos.
   - **Filtros:** no generan lead los boletines (cabeceras List-*), las respuestas automaticas (Auto-Submitted, X-Autoreply), los remitentes no-reply o de sistema ni lo que envia el propio buzon.
   - **Lead:** canal Correo, nombre del remitente (o la parte antes de la arroba), correo, el primer telefono de Costa Rica que aparezca en el texto, y el asunto mas el cuerpo sin el hilo citado como descripcion.
+  - **Sin agrupar:** cada correo crea un lead, tambien si es la respuesta de un cliente que ya tiene uno; se ve como duplicado y el administrador lo fusiona.
 - **WhatsApp:** Evolution API conectada por QR al celular de la empresa; su webhook llama a `POST /api/ingest/whatsapp` (`apps/api/src/ingest/whatsapp.ts`).
   - **No es oficial:** Evolution usa WhatsApp Web. WhatsApp puede bloquear el numero si detecta envios masivos; el sistema solo manda un aviso por asignacion.
   - **Clave:** header `x-ingest-key` (o `?key=` en la URL) igual a `EVOLUTION_WEBHOOK_SECRET`, comparado en tiempo constante. Clave mala: 401. Clave buena: siempre 200, para que Evolution no reintente. Sin el secreto la ruta responde 404.
@@ -144,7 +201,9 @@ Los canales digitales crean el lead sin intervencion de una persona. Cada canal 
     3. Crear la instancia `atencion_cliente` y escanear el QR desde WhatsApp Business > Dispositivos vinculados.
     4. Configurar el webhook (reemplazar las claves):
        ```bash
-       curl -X POST http://localhost:8080/webhook/set/atencion_cliente          -H "apikey: <EVOLUTION_API_KEY>" -H "Content-Type: application/json"          -d '{"webhook":{"enabled":true,"url":"http://host.docker.internal:8081/api/ingest/whatsapp","headers":{"x-ingest-key":"<EVOLUTION_WEBHOOK_SECRET>"},"events":["MESSAGES_UPSERT"]}}'
+       curl -X POST http://localhost:8080/webhook/set/atencion_cliente \
+         -H "apikey: <EVOLUTION_API_KEY>" -H "Content-Type: application/json" \
+         -d '{"webhook":{"enabled":true,"url":"http://host.docker.internal:8081/api/ingest/whatsapp","headers":{"x-ingest-key":"<EVOLUTION_WEBHOOK_SECRET>"},"events":["MESSAGES_UPSERT"]}}'
        ```
        Si la version de Evolution no reenvia `headers`, usar la URL con `?key=<EVOLUTION_WEBHOOK_SECRET>`.
 - **Facebook e Instagram:** el webhook de una app de Meta llama a `/api/ingest/meta` (`apps/api/src/ingest/meta.ts`).
@@ -161,18 +220,61 @@ Los canales digitales crean el lead sin intervencion de una persona. Cada canal 
     4. En Webhooks, URL `https://<dominio>/api/ingest/meta` y el `META_VERIFY_TOKEN`. Suscribir la pagina a `leadgen`, `messages` y `messaging_postbacks`, y la cuenta de Instagram a `messages`.
     5. Mientras la app este en modo desarrollo, Meta solo manda los mensajes de personas con rol en la app. Para recibir los de cualquier cliente hay que publicarla, con la verificacion del negocio y la revision de esos permisos.
 
-## Exportacion CSV
+## Exportacion
 
-- **Formato:** UTF-8 con BOM, separador punto y coma, fin de linea CRLF y fechas dd/mm/aaaa. Es lo que espera Excel con configuracion regional de Costa Rica (coma decimal): abre con doble clic, con acentos y columnas correctas.
+Excel y CSV salen de la misma consulta y traen las mismas filas y columnas.
+
 - **Columnas:** codigo, fecha de ingreso, nombre, empresa, telefono, correo, canal, linea, producto, descripcion, estado, responsable, proxima accion, fecha de proxima accion y ultima actualizacion.
+- **Excel (.xlsx):** encabezado con la cantidad de registros, los filtros, la fecha y quien lo genero; columnas fijas, filtro automatico, color por estado y acciones vencidas en rojo. Las fechas son fechas de Excel, no texto.
+- **CSV:** UTF-8 con BOM, separador punto y coma, fin de linea CRLF y fechas dd/mm/aaaa. Es lo que espera Excel con configuracion regional de Costa Rica (coma decimal): abre con doble clic, con acentos y columnas correctas.
 
-## Despliegue (cuando TI lo apruebe)
+## Variables de entorno
 
-1. Base PostgreSQL administrada, con respaldos.
-2. Variables DATABASE_URL, JWT_SECRET (32 caracteres o mas) y NODE_ENV=production. Node 22.9 o superior; el archivo .env es opcional en el servidor.
-   Para la captura desde el sitio web, tambien INGEST_WEB_SECRET (32 caracteres o mas) y, si se quiere, INGEST_BUSINESS_LINE.
-   Para WhatsApp, EVOLUTION_API_KEY, EVOLUTION_URL, EVOLUTION_WEBHOOK_SECRET y APP_URL, con Evolution desplegado aparte.
-   Para el correo, MAIL_IMAP_USER y MAIL_IMAP_PASSWORD. Para Facebook e Instagram, META_APP_SECRET, META_VERIFY_TOKEN y META_PAGE_TOKEN.
-3. Ejecutar `npm ci`, `npm run build` y `npm run db:deploy -w @craisa/api`; despues, `npm start` detras de HTTPS.
-4. Primer administrador: definir ADMIN_EMAIL, ADMIN_NAME y ADMIN_PASSWORD (minimo 8 caracteres) y ejecutar `npm run db:admin -w @craisa/api`. Solo crea el usuario si no existe y nunca cambia uno existente, asi que puede quedar en el comando de arranque; despues de ingresar se borra ADMIN_PASSWORD.
-5. Crear los demas usuarios reales desde la pantalla Usuarios. El seed se niega a correr con NODE_ENV=production.
+Se validan al arrancar en `apps/api/src/env.ts`; una invalida detiene el API con el motivo. `.env.example` explica como obtener cada una.
+
+| Variable | Obligatoria | Para que |
+|---|---|---|
+| ADMIN_EMAIL, ADMIN_NAME, ADMIN_PASSWORD | Solo en el primer arranque | Primer administrador (`db:admin`) |
+| APP_URL | No (`http://localhost:3000`) | Enlace al lead dentro del aviso por WhatsApp |
+| DATABASE_URL | Si | Conexion a PostgreSQL |
+| EVOLUTION_API_KEY | No | Enviar avisos por WhatsApp. Minimo 16 caracteres |
+| EVOLUTION_INSTANCE, EVOLUTION_URL | No (`atencion_cliente`, `http://localhost:8080`) | Instancia y direccion de Evolution |
+| EVOLUTION_WEBHOOK_SECRET | No | Activa la captura de WhatsApp. Minimo 32 caracteres |
+| INGEST_BUSINESS_LINE | No (`Sin clasificar`) | Linea de los leads automaticos |
+| INGEST_WEB_SECRET | No | Activa la captura del sitio web. Minimo 32 caracteres |
+| JWT_SECRET | Si | Firma de la sesion. Minimo 16 caracteres; 32 en produccion |
+| MAIL_IMAP_FOLDER, MAIL_IMAP_HOST, MAIL_IMAP_PORT | No (`INBOX`, `imap.gmail.com`, `993`) | Servidor y carpeta del buzon |
+| MAIL_IMAP_PASSWORD, MAIL_IMAP_USER | No | Activan la captura del correo; hacen falta las dos |
+| MAIL_LOOKBACK_HOURS, MAIL_POLL_SECONDS | No (`48`, `60`) | Ventana y frecuencia de revision del correo |
+| META_APP_SECRET, META_VERIFY_TOKEN | No | Activan la captura de Facebook e Instagram. Minimo 16 caracteres |
+| META_GRAPH_VERSION | No (`v23.0`) | Version de Graph API |
+| META_PAGE_TOKEN | No | Nombre del cliente y lectura de los formularios Lead Ads |
+| NODE_ENV | No (`development`) | `production` activa la cookie Secure y los limites por IP |
+| PORT | No (`8081`) | Puerto del API |
+| TEST_DATABASE_URL | No | Base de las pruebas; sin ella se usa `craisa_test` en el servidor de DATABASE_URL |
+
+## Despliegue
+
+Antes de publicar con datos reales hace falta la aprobacion de TI (ver Alcance en el README).
+
+### Railway
+
+`railway.json` deja listo el servicio:
+
+1. **Compila** con `npm run build`.
+2. **Arranca** aplicando las migraciones (`db:deploy`), creando el primer administrador si hace falta (`db:admin`) y luego con `npm start`. Si una migracion falla, el servicio no arranca.
+3. **Revision de salud** en `/api/health`. Esa ruta no consulta la base: que responda no garantiza que la base este bien.
+
+Hay que agregar un servicio PostgreSQL con respaldos y definir las variables de entorno. Evolution, si se usa WhatsApp, va en un servicio aparte con su propia base.
+
+### Cualquier otro servidor
+
+1. Node 22.9 o superior y una base PostgreSQL administrada, con respaldos.
+2. Variables DATABASE_URL, JWT_SECRET (32 caracteres o mas) y NODE_ENV=production, mas las de cada canal que se active. El archivo `.env` es opcional en el servidor.
+3. Ejecutar `npm ci`, `npm run build` y `npm run db:deploy -w @craisa/api`; despues, `npm start` detras de HTTPS. El API confia en un solo proxy delante (`trust proxy = 1`).
+
+### Primer administrador y usuarios
+
+1. Definir ADMIN_EMAIL, ADMIN_NAME y ADMIN_PASSWORD (8 caracteres o mas, con letras y numeros) y ejecutar `npm run db:admin -w @craisa/api`. Solo crea el usuario si no existe y nunca cambia uno existente, asi que puede quedar en el comando de arranque; despues de ingresar se borra ADMIN_PASSWORD.
+2. Los vendedores solicitan acceso desde el login y el administrador los aprueba, o los crea desde **Usuarios**.
+3. El seed se niega a correr con NODE_ENV=production.

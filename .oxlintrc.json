@@ -46,9 +46,6 @@
     "**/node_modules/**",
     "**/playwright-report/**",
     "src/**",
-    "js/**",
-    "routes/**",
-    "middleware/**",
     "*.js",
     "*.py"
   ]
