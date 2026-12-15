@@ -332,8 +332,14 @@ function NextActionCard({ lead }: { lead: LeadDetail }) {
         {editing ? (
           <form
             className="space-y-3"
+            noValidate
             onSubmit={async (e) => {
               e.preventDefault()
+              // Misma regla que el formulario: sin fechas pasadas, salvo la que ya tenia guardada.
+              if (date && date < todayIso() && date !== lead.nextActionAt) {
+                toast.error('Elija hoy o una fecha posterior')
+                return
+              }
               try {
                 await save.mutateAsync(undefined)
                 setEditing(false)
@@ -349,7 +355,7 @@ function NextActionCard({ lead }: { lead: LeadDetail }) {
               onChange={(e) => setAction(e.target.value)}
               placeholder="Ej.: Enviar cotizacion"
             />
-            <Input aria-label="Fecha" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            <Input aria-label="Fecha" type="date" min={todayIso()} value={date} onChange={(e) => setDate(e.target.value)} />
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>
                 Cancelar

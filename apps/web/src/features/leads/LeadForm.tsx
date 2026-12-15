@@ -107,6 +107,13 @@ export function LeadForm({ lead }: { lead?: LeadDetail }) {
   })
 
   const onSubmit = handleSubmit(async (values) => {
+    // El min del input solo limita el selector; escrita a mano tambien hay que frenarla.
+    // Se acepta la fecha ya guardada para no bloquear la edicion de un lead vencido.
+    const at = values.nextActionAt
+    if (at && at < todayIso() && at !== lead?.nextActionAt) {
+      setError('nextActionAt', { message: 'Elija hoy o una fecha posterior' })
+      return
+    }
     try {
       const saved = await save.mutateAsync(values)
       if (!saved) return
@@ -268,7 +275,7 @@ export function LeadForm({ lead }: { lead?: LeadDetail }) {
               <Input id="nextAction" {...register('nextAction')} {...aria('nextAction')} />
             </Field>
             <Field label="Fecha de la proxima accion" htmlFor="nextActionAt" error={err('nextActionAt')}>
-              <Input id="nextActionAt" type="date" {...register('nextActionAt')} {...aria('nextActionAt')} />
+              <Input id="nextActionAt" type="date" min={todayIso()} {...register('nextActionAt')} {...aria('nextActionAt')} />
             </Field>
           </>
         )}

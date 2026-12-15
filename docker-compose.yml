@@ -8,6 +8,8 @@
 services:
   db:
     image: postgres:17-alpine
+    # Sin esto, tras apagar el equipo la BD queda detenida y el API no conecta.
+    restart: unless-stopped
     environment:
       POSTGRES_USER: craisa
       POSTGRES_PASSWORD: craisa
