@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { catalogItemSchema, productSchema, type Catalogs } from '@craisa/shared'
+import { env } from '../env.ts'
 import { prisma } from '../lib/prisma.ts'
 import { audit } from '../lib/audit.ts'
 import { HttpError, param, parse } from '../lib/http.ts'
@@ -21,7 +22,8 @@ catalogsRouter.get('/', async (_req, res) => {
       select: { department: true, id: true, name: true, role: true },
     }),
   ])
-  const body: Catalogs = { lines, products, users }
+  const unclassifiedLineId = lines.find((l) => l.name === env.INGEST_BUSINESS_LINE)?.id ?? null
+  const body: Catalogs = { lines, products, unclassifiedLineId, users }
   res.json(body)
 })
 

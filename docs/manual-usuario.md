@@ -2,7 +2,7 @@
 
 ## Ingresar
 
-Abra el sistema, escriba su correo y su contrasena, y pulse **Ingresar**. La sesion dura 8 horas. Para salir, use el menu con su nombre (arriba a la derecha) y elija **Cerrar sesion**.
+Abra el sistema, escriba su correo y su contrasena, y pulse **Ingresar**. La sesion dura 8 horas como maximo y, por seguridad, se cierra sola tras 30 minutos sin usar el sistema. Un minuto antes aparece un aviso: pulse **Seguir conectado** para continuar. Si se cierra, al ingresar de nuevo vuelve a la pagina donde estaba, pero lo que no haya guardado se pierde. Para salir, use el menu con su nombre (arriba a la derecha) y elija **Cerrar sesion**.
 
 Lo que puede ver y hacer depende de su rol:
 
@@ -54,7 +54,7 @@ Las consultas que llegan por estos canales entran solas cuando el canal esta act
 - **Sitio web:** el formulario Contactenos. Cada envio crea un lead.
 - **WhatsApp:** los mensajes al numero de la empresa.
 
-Llegan como **Nuevo**, **sin responsable** y con la etiqueta **Automatico** junto al canal, y todos los administradores reciben un aviso en la campana. El administrador abre el lead, corrige la linea de negocio si hace falta (suelen entrar en "Sin clasificar") y elige el responsable: en ese momento pasa a **Asignado**.
+Llegan como **Nuevo**, **sin responsable** y con la etiqueta **Automatico** junto al canal, y todos los administradores reciben un aviso en la campana. Suelen entrar en "Sin clasificar" y sin producto. El administrador abre el lead y elige el responsable: si falta la linea de negocio o el producto, el sistema los pide en ese momento, y el lead pasa a **Asignado**.
 
 Si un cliente manda varios mensajes seguidos por Facebook, Instagram o WhatsApp, los siguientes van a la bitacora de su lead como "Cliente escribio", sin crear otro. Cuando ese lead ya se cerro como Ganado o Perdido, el mensaje abre uno nuevo.
 
@@ -71,7 +71,7 @@ En **Leads**:
 - **Limpiar filtros** los quita todos.
 - **Recargar:** trae los leads y mensajes nuevos sin perder los filtros. El listado no se actualiza solo.
 - **Tabla, Tablero y Calendario:** el selector junto a los filtros cambia la forma de ver los mismos leads filtrados.
-  - **Tablero:** una columna por estado. Arrastre una tarjeta a otra columna para cambiar su estado, o use el boton **...** de la tarjeta y **Mover a** (en el celular es la unica forma). Al moverla a Perdido se pide el motivo. Cada columna muestra hasta 50 leads; el enlace del final abre el resto en la tabla.
+  - **Tablero:** una columna por estado. Arrastre una tarjeta a otra columna para cambiar su estado, o use el boton **...** de la tarjeta y **Mover a** (en el celular es la unica forma). Al moverla a Perdido se pide el motivo, y si le falta linea o producto se piden antes de avanzar. Cada columna muestra hasta 50 leads; el enlace del final abre el resto en la tabla.
   - **Calendario:** las proximas acciones de los leads abiertos en su fecha. Las vencidas aparecen en rojo en el dia de hoy. Use las flechas para cambiar de mes y **Hoy** para volver; en el celular se ve como una lista por dia.
 
 Los filtros quedan en la direccion de la pagina: puede guardarla en favoritos o enviarla a un companero.
@@ -81,10 +81,10 @@ Los filtros quedan en la direccion de la pagina: puede guardarla en favoritos o 
 En el detalle del lead:
 
 - **Contactar:** los iconos **Llamar**, **WhatsApp** y **Correo** abren la llamada, el chat o el correo con el cliente.
-- **Actualizar estado:** elija el nuevo estado y, si quiere, escriba una nota. Tambien puede pulsar directamente una etapa en la linea de etapas o una de las salidas: **Marcar como perdido**, **Cliente no respondio** o **No aplica**.
+- **Actualizar estado:** elija el nuevo estado y, si quiere, escriba una nota. Tambien puede pulsar directamente una etapa en la linea de etapas o una de las salidas: **Marcar como perdido**, **Cliente no respondio** o **No aplica**. Si el lead no tiene linea de negocio y producto, hay que elegirlos ahi mismo para guardar; Nuevo, Perdido, Cliente no respondio y No aplica no los piden. Si la linea no tiene productos en el catalogo, basta con la linea.
 - **Agregar nota:** registre llamadas, correos o acuerdos. Puede pegar capturas del chat con Ctrl+V, arrastrarlas o usar **Adjuntar captura** (hasta 4 imagenes por nota). Cada nota guarda el autor y la hora.
 - **Proxima accion:** pulse **Definir** o **Cambiar**, describa la accion y la fecha. Si la fecha pasa y el lead sigue abierto, se marca como vencida en rojo. Cuando la haya hecho, pulse **Marcar como completada**: queda en la bitacora y la tarjeta se vacia para que defina la siguiente. En el listado, el boton con el visto junto a cada accion hace lo mismo sin abrir el lead.
-- **Responsable (solo Administrador):** elijalo en su tarjeta; se guarda al momento y se le avisa al nuevo responsable.
+- **Responsable (solo Administrador):** elijalo en su tarjeta; se guarda al momento y se le avisa al nuevo responsable. Si es el primero y al lead le falta linea o producto, se piden antes de asignarlo.
 - **Linea de negocio y producto:** se cambian en la misma pantalla y se guardan al elegir. Al cambiar la linea, el producto se vacia.
 - **Editar:** cambie los demas datos: contacto, canal, fecha de ingreso y descripcion.
 - **Eliminar (solo Administrador):** el icono de la papelera borra el lead con toda su bitacora y no se puede deshacer.

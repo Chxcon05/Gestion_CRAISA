@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate, Outlet } from 'react-router'
 import { AppLayout } from './layout'
 import { RequireAuth, RequireRole } from './auth'
+import { IdleGuard } from './idle-guard'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { NavigationProgress, PageLoader } from '@/components/page-loader'
 
@@ -27,6 +28,7 @@ export const router = createBrowserRouter([
         element: (
           <RequireAuth>
             <AppLayout />
+            <IdleGuard />
           </RequireAuth>
         ),
         children: [

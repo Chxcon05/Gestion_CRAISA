@@ -34,6 +34,10 @@ export const CLOSED_STATUSES: readonly LeadStatus[] = ['GANADO', 'NO_APLICA', 'N
 // Ya no se les da seguimiento: una accion pendiente los seguiria mostrando como vencidos o por hacer.
 export const NO_ACTION_STATUSES: readonly LeadStatus[] = ['NO_APLICA', 'NO_RESPONDIO', 'PERDIDO']
 
+// Al avanzar ya se hablo con el cliente y se sabe que busca: se exige linea y producto. Estos quedan libres
+// porque un lead entra sin clasificar (Nuevo) o sale del embudo sin que se llegue a saber.
+export const INTEREST_OPTIONAL_STATUSES: readonly LeadStatus[] = ['NO_APLICA', 'NO_RESPONDIO', 'NUEVO', 'PERDIDO']
+
 export const CHANNELS = [
   'CORREO',
   'FACEBOOK',

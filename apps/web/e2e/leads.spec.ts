@@ -172,6 +172,73 @@ test('mueve un lead de etapa desde el tablero', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Nuevo' }).getByText(code, { exact: true })).toHaveCount(0)
 })
 
+// Deja un lead Nuevo como los que entran solos: sin responsable, en "Sin clasificar" y sin producto.
+async function unclassifiedLead(page: Page) {
+  const catalogs = (await (await page.request.get('/api/catalogs')).json()) as { unclassifiedLineId: string | null }
+  let lineId = catalogs.unclassifiedLineId
+  if (!lineId) {
+    const res = await page.request.post('/api/catalogs/lines', { data: { name: 'Sin clasificar' } })
+    lineId = ((await res.json()) as { id: string }).id
+  }
+  const list = await page.request.get('/api/leads?status=NUEVO&assignedToId=none')
+  const code = ((await list.json()) as { items: { code: string }[] }).items[0]!.code
+  expect((await page.request.patch(`/api/leads/${code}`, { data: { businessLineId: lineId } })).status()).toBe(200)
+  return code
+}
+
+test('asignar un lead sin clasificar obliga a elegir linea y producto', async ({ page }) => {
+  await login(page, 'admin@craisa.test')
+  const code = await unclassifiedLead(page)
+  await page.goto(`/leads/${code}`)
+  await page.getByLabel('Responsable').selectOption({ label: 'Carlos Mora' })
+  const dialog = page.getByRole('dialog', { name: 'Asignar responsable' })
+  await dialog.getByRole('button', { name: 'Asignar' }).click()
+  await expect(dialog.getByText('Seleccione la linea')).toBeVisible()
+  await dialog.getByLabel('Linea de negocio').selectOption({ label: 'Movimiento de Carga' })
+  await dialog.getByRole('button', { name: 'Asignar' }).click()
+  await expect(dialog.getByText('Seleccione el producto')).toBeVisible()
+  await dialog.getByLabel('Producto de interes').selectOption({ label: 'Apiladores electricos' })
+  await dialog.getByRole('button', { name: 'Asignar' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText('Lead asignado a Carlos Mora')).toBeVisible()
+  const lead = await (await page.request.get(`/api/leads/${code}`)).json()
+  expect(lead).toMatchObject({ product: { name: 'Apiladores electricos' }, status: 'ASIGNADO' })
+})
+
+test('actualizar el estado de un lead sin clasificar obliga a elegir linea y producto', async ({ page }) => {
+  await login(page, 'admin@craisa.test')
+  const code = await unclassifiedLead(page)
+  await page.goto(`/leads/${code}`)
+  await page.getByRole('button', { name: 'Actualizar estado' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Actualizar estado' })
+  // Las salidas no piden clasificar.
+  await dialog.getByText('No aplica', { exact: true }).click()
+  await expect(dialog.getByLabel('Linea de negocio')).toHaveCount(0)
+  await dialog.getByText('Contactado', { exact: true }).click()
+  await dialog.getByRole('button', { name: 'Guardar' }).click()
+  await expect(dialog.getByText('Seleccione la linea')).toBeVisible()
+  await dialog.getByLabel('Linea de negocio').selectOption({ label: 'Maquinaria de Construccion' })
+  await dialog.getByLabel('Producto de interes').selectOption({ label: 'Excavadoras' })
+  await dialog.getByRole('button', { name: 'Guardar' }).click()
+  await expect(dialog).toBeHidden()
+  const lead = await (await page.request.get(`/api/leads/${code}`)).json()
+  expect(lead).toMatchObject({ businessLine: { name: 'Maquinaria de Construccion' }, product: { name: 'Excavadoras' }, status: 'CONTACTADO' })
+})
+
+test('en el tablero, mover un lead sin clasificar abre el dialogo', async ({ page }) => {
+  await login(page, 'admin@craisa.test')
+  const code = await unclassifiedLead(page)
+  await page.goto('/leads?view=board')
+  const card = page.getByRole('region', { name: 'Nuevo' }).getByRole('article').filter({ hasText: code })
+  await card.getByRole('button', { name: 'Mover a' }).click()
+  await page.getByRole('menuitem', { name: 'En seguimiento' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Actualizar estado' })
+  await dialog.getByLabel('Linea de negocio').selectOption({ label: 'Repuestos y Servicios' })
+  await dialog.getByLabel('Producto de interes').selectOption({ label: 'Repuestos' })
+  await dialog.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByRole('region', { name: 'En seguimiento' }).getByText(code, { exact: true })).toBeVisible()
+})
+
 test('las pestanas de estado muestran cuantos leads hay en cada una', async ({ page }) => {
   await login(page, 'admin@craisa.test')
   await page.goto('/leads')

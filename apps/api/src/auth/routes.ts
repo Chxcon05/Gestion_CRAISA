@@ -6,7 +6,7 @@ import { env } from '../env.ts'
 import { prisma } from '../lib/prisma.ts'
 import { HttpError, parse } from '../lib/http.ts'
 import { audit } from '../lib/audit.ts'
-import { clearSession, currentUser, requireAuth, setSession } from './session.ts'
+import { clearSession, currentUser, renewSession, requireAuth, setSession } from './session.ts'
 import { hashResetToken } from './reset.ts'
 
 export const authRouter = Router()
@@ -94,6 +94,13 @@ authRouter.post('/reset', resetLimiter, async (req, res) => {
 
 authRouter.post('/logout', (_req, res) => {
   clearSession(res)
+  res.status(204).end()
+})
+
+// La web lo llama solo cuando la persona usa el sistema. Alargarla en cada peticion no serviria: la campana
+// consulta cada minuto aunque no haya nadie.
+authRouter.post('/renew', requireAuth, (req, res) => {
+  renewSession(req, res)
   res.status(204).end()
 })
 

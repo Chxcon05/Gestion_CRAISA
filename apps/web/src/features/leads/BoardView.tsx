@@ -13,7 +13,8 @@ import { PriorityBadge, STATUS_STYLES } from '@/components/status'
 import { ChannelLabel } from '@/components/channel'
 import { ErrorState } from '@/components/states'
 import { StatusDialog } from './StatusDialog'
-import { filtersQuery, useBoard, type Filters } from './hooks'
+import { needsInterest } from './InterestFields'
+import { filtersQuery, useBoard, useCatalogs, type Filters } from './hooks'
 
 type Move = (lead: LeadListItem, to: LeadStatus) => void
 
@@ -75,7 +76,8 @@ export function BoardView({ filters }: { filters: Filters }) {
   const board = useBoard(filters)
   const qc = useQueryClient()
   const [over, setOver] = useState<LeadStatus>()
-  const [losing, setLosing] = useState<{ key: number; lead: LeadListItem }>()
+  const catalogs = useCatalogs()
+  const [asking, setAsking] = useState<{ key: number; lead: LeadListItem; to: LeadStatus }>()
 
   // Mueve la tarjeta en el cache antes de que responda el API; si falla, se vuelve a pedir el tablero.
   const shift = (lead: LeadListItem, to: LeadStatus) =>
@@ -91,9 +93,9 @@ export function BoardView({ filters }: { filters: Filters }) {
 
   const move: Move = (lead, to) => {
     if (to === lead.status) return
-    // Perdido pide motivo: lo resuelve el mismo dialogo del detalle.
-    if (to === 'PERDIDO') {
-      setLosing({ key: Date.now(), lead })
+    // Perdido pide motivo, y avanzar sin clasificar pide linea y producto: lo resuelve el dialogo del detalle.
+    if (to === 'PERDIDO' || needsInterest(catalogs.data, lead, to)) {
+      setAsking({ key: Date.now(), lead, to })
       return
     }
     shift(lead, to)
@@ -170,13 +172,13 @@ export function BoardView({ filters }: { filters: Filters }) {
           </section>
         ))}
       </div>
-      {losing && (
+      {asking && (
         <StatusDialog
-          key={losing.key}
-          lead={losing.lead}
+          key={asking.key}
+          lead={asking.lead}
           open
-          initial="PERDIDO"
-          onOpenChange={(o) => !o && setLosing(undefined)}
+          initial={asking.to}
+          onOpenChange={(o) => !o && setAsking(undefined)}
         />
       )}
     </div>

@@ -1,5 +1,6 @@
 import ExcelJS from 'exceljs'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { prisma } from '../src/lib/prisma.ts'
 import { leadInput, login, resetDb } from './helpers.ts'
 
 let ctx: Awaited<ReturnType<typeof resetDb>>
@@ -12,7 +13,7 @@ const create = async (email: string, over: Record<string, unknown> = {}) => {
   const agent = await login(email)
   const res = await agent
     .post('/api/leads')
-    .send(leadInput({ businessLineId: ctx.agricola.id, assignedToId: ctx.ana.id, ...over }))
+    .send(leadInput({ businessLineId: ctx.agricola.id, productId: ctx.tractor.id, assignedToId: ctx.ana.id, ...over }))
   return { agent, res }
 }
 
@@ -233,6 +234,76 @@ describe('seguimiento', () => {
     expect((await ana.delete(`/api/leads/${res.body.code}`)).status).toBe(403)
     const admin = await login('admin@t.cr')
     expect((await admin.delete(`/api/leads/${res.body.code}`)).status).toBe(204)
+  })
+})
+
+describe('linea y producto al avanzar de estado', () => {
+  const unclassified = () => prisma.businessLine.create({ data: { name: 'Sin clasificar' } })
+
+  it('no deja avanzar un lead sin clasificar y no cambia nada', async () => {
+    const line = await unclassified()
+    const { agent, res } = await create('ana@t.cr', { businessLineId: line.id, productId: '' })
+    const url = `/api/leads/${res.body.code}`
+    for (const status of ['ASIGNADO', 'CONTACTADO', 'EN_SEGUIMIENTO', 'OPORTUNIDAD', 'GANADO']) {
+      const blocked = await agent.post(`${url}/status`).send({ status })
+      expect(blocked.status).toBe(400)
+      expect(blocked.body.error.fields).toEqual({ businessLineId: 'Seleccione la linea' })
+    }
+    expect((await agent.get(url)).body.status).toBe('NUEVO')
+  })
+
+  it('exige el producto cuando la linea tiene productos', async () => {
+    const { agent, res } = await create('ana@t.cr', { productId: '' })
+    const blocked = await agent.post(`/api/leads/${res.body.code}/status`).send({ status: 'CONTACTADO' })
+    expect(blocked.status).toBe(400)
+    expect(blocked.body.error.fields).toEqual({ productId: 'Seleccione el producto' })
+  })
+
+  it('guarda linea y producto junto con el estado y no los vuelve a pedir', async () => {
+    const line = await unclassified()
+    const { agent, res } = await create('ana@t.cr', { businessLineId: line.id, productId: '' })
+    const url = `/api/leads/${res.body.code}/status`
+    const ok = await agent.post(url).send({ status: 'CONTACTADO', businessLineId: ctx.agricola.id, productId: ctx.tractor.id })
+    expect(ok.body).toMatchObject({ businessLine: { name: 'Agricola' }, product: { name: 'Tractor' }, status: 'CONTACTADO' })
+    const next = await agent.post(url).send({ status: 'OPORTUNIDAD' })
+    expect(next.body).toMatchObject({ businessLine: { name: 'Agricola' }, product: { name: 'Tractor' }, status: 'OPORTUNIDAD' })
+  })
+
+  it('al cambiar la linea sin enviar producto no conserva el de la linea anterior', async () => {
+    const { agent, res } = await create('ana@t.cr')
+    // Carga no tiene productos en el catalogo: basta con la linea.
+    const ok = await agent.post(`/api/leads/${res.body.code}/status`).send({ status: 'CONTACTADO', businessLineId: ctx.carga.id })
+    expect(ok.body).toMatchObject({ businessLine: { name: 'Carga' }, product: null, status: 'CONTACTADO' })
+  })
+
+  it('un producto inactivo no obliga a elegir uno', async () => {
+    await prisma.product.update({ where: { id: ctx.tractor.id }, data: { active: false } })
+    const { agent, res } = await create('ana@t.cr', { productId: '' })
+    expect((await agent.post(`/api/leads/${res.body.code}/status`).send({ status: 'CONTACTADO' })).status).toBe(200)
+  })
+
+  it('rechaza un producto de otra linea', async () => {
+    const { agent, res } = await create('ana@t.cr')
+    const bad = await agent
+      .post(`/api/leads/${res.body.code}/status`)
+      .send({ status: 'CONTACTADO', businessLineId: ctx.carga.id, productId: ctx.tractor.id })
+    expect(bad.status).toBe(400)
+    expect(bad.body.error.fields.productId).toBeDefined()
+  })
+
+  it('perdido, cliente no respondio, no aplica y volver a Nuevo no piden nada', async () => {
+    const line = await unclassified()
+    const { agent, res } = await create('ana@t.cr', { businessLineId: line.id, productId: '' })
+    const url = `/api/leads/${res.body.code}/status`
+    for (const body of [{ status: 'PERDIDO', lossReason: 'Precio' }, { status: 'NO_RESPONDIO' }, { status: 'NO_APLICA' }, { status: 'NUEVO' }]) {
+      expect((await agent.post(url).send(body)).status).toBe(200)
+    }
+  })
+
+  it('una nota sin cambiar el estado no pide clasificar un lead viejo', async () => {
+    const { agent, res } = await create('ana@t.cr', { productId: '', status: 'CONTACTADO' })
+    const noted = await agent.post(`/api/leads/${res.body.code}/status`).send({ status: 'CONTACTADO', note: 'Llamar el lunes' })
+    expect(noted.status).toBe(200)
   })
 })
 

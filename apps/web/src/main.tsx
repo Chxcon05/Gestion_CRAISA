@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from 'sonner'
+import { isIdle } from '@/lib/activity'
 import { ApiError, setUnauthorizedHandler } from '@/lib/api'
 import { router } from '@/app/router'
 import './index.css'
@@ -22,7 +23,7 @@ const queryClient = new QueryClient({
 setUnauthorizedHandler(() => {
   queryClient.clear()
   if (!['/login', '/registro', '/restablecer'].includes(window.location.pathname)) {
-    void router.navigate('/login', { replace: true, state: { from: window.location.pathname + window.location.search } })
+    void router.navigate('/login', { replace: true, state: { from: window.location.pathname + window.location.search, idle: isIdle() } })
   }
 })
 

@@ -75,8 +75,18 @@ describe('captura automatica desde el sitio web', () => {
     const before = (await admin.get('/api/dashboard')).body
     expect(before.byStatus.find((s: { key: string }) => s.key === 'NUEVO').count).toBe(1)
 
-    const res = await admin.patch(`/api/leads/${code}`).send({ assignedToId: ctx.ana.id })
-    expect(res.body).toMatchObject({ status: 'ASIGNADO', assignedTo: { id: ctx.ana.id } })
+    // Pasar a Asignado es avanzar de estado: hay que clasificarlo en el mismo paso.
+    const blocked = await admin.patch(`/api/leads/${code}`).send({ assignedToId: ctx.ana.id })
+    expect(blocked.status).toBe(400)
+    expect(blocked.body.error.fields).toEqual({ businessLineId: 'Seleccione la linea' })
+    const noProduct = await admin.patch(`/api/leads/${code}`).send({ assignedToId: ctx.ana.id, businessLineId: ctx.agricola.id })
+    expect(noProduct.body.error.fields).toEqual({ productId: 'Seleccione el producto' })
+    expect((await admin.get(`/api/leads/${code}`)).body).toMatchObject({ assignedTo: null, status: 'NUEVO' })
+
+    const res = await admin
+      .patch(`/api/leads/${code}`)
+      .send({ assignedToId: ctx.ana.id, businessLineId: ctx.agricola.id, productId: ctx.tractor.id })
+    expect(res.body).toMatchObject({ status: 'ASIGNADO', assignedTo: { id: ctx.ana.id }, product: { name: 'Tractor' } })
     const after = (await admin.get('/api/dashboard')).body
     expect(after.byStatus.find((s: { key: string }) => s.key === 'NUEVO').count).toBe(0)
     const log = await prisma.interaction.findFirstOrThrow({ where: { lead: { code }, type: 'ASIGNACION' } })

@@ -2,6 +2,7 @@ import { createContext, useContext, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate, useLocation } from 'react-router'
 import type { Role, SessionUser } from '@craisa/shared'
+import { isIdle, logout } from '@/lib/activity'
 import { api, ApiError } from '@/lib/api'
 import { PageLoader } from '@/components/page-loader'
 
@@ -25,7 +26,7 @@ export function useUser() {
 export function useLogout() {
   const qc = useQueryClient()
   return async () => {
-    await api('/auth/logout', { method: 'POST' }).catch(() => {})
+    await logout()
     qc.clear()
     window.location.assign('/login')
   }
@@ -37,7 +38,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (me.isPending) {
     return <PageLoader />
   }
-  if (me.isError) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+  if (me.isError) return <Navigate to="/login" replace state={{ from: location.pathname + location.search, idle: isIdle() }} />
   return <AuthContext.Provider value={me.data}>{children}</AuthContext.Provider>
 }
 

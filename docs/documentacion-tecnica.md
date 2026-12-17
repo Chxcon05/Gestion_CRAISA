@@ -83,9 +83,10 @@ Todas las rutas usan el prefijo `/api`. Requieren sesion salvo las de `/auth` ma
 |---|---|---|
 | GET /health | Publico | Responde `{ ok: true }`. No consulta la base. |
 | GET /auth/me | Todos | Usuario actual. |
-| POST /auth/login | Publico | Inicia sesion (cookie craisa_session, 8 h). Una solicitud sin aprobar responde 403 `PENDING_APPROVAL`, solo con la contrasena correcta. |
+| POST /auth/login | Publico | Inicia sesion (cookie craisa_session, vence por inactividad y a las 8 h). Una solicitud sin aprobar responde 403 `PENDING_APPROVAL`, solo con la contrasena correcta. |
 | POST /auth/logout | Publico | Cierra la sesion. |
 | POST /auth/register | Publico | Solicitud de acceso: nombre, correo `@craisa.com`, departamento, WhatsApp y contrasena. Crea un Vendedor pendiente y sin acceso. |
+| POST /auth/renew | Todos | Alarga la sesion mientras la persona usa el sistema, sin pasar de 8 h desde el ingreso. |
 | POST /auth/reset | Publico | Cambia la contrasena con `{ token, password }` de un enlace vigente. No abre sesion. |
 
 ### Leads
@@ -100,13 +101,13 @@ Todas las rutas usan el prefijo `/api`. Requieren sesion salvo las de `/auth` ma
 | GET /leads/export.csv | Todos | Mismas filas que el Excel en CSV (separador ;), para integraciones. |
 | GET /leads/export.xlsx | Todos | Excel con formato: mismos filtros que el listado, sin paginar (maximo 10 000 filas). Lo usan los botones de exportar. |
 | GET /leads/:code | Todos | Detalle con bitacora y permisos (canEdit, canDelete). |
-| PATCH /leads/:code | Editor del lead | Editar datos, proxima accion o responsable. No cambia el estado, salvo el paso de Nuevo a Asignado al poner el primer responsable. |
+| PATCH /leads/:code | Editor del lead | Editar datos, proxima accion o responsable. No cambia el estado, salvo el paso de Nuevo a Asignado al poner el primer responsable, que exige linea y producto. |
 | DELETE /leads/:code | ADMIN | Eliminar. |
 | GET /leads/:code/attachments/:id | Todos | Captura de una nota. |
 | POST /leads/:code/merge | ADMIN | Fusiona `{ from }` en este lead: completa sus campos vacios, le pasa bitacora, capturas y avisos, y borra el otro. |
 | POST /leads/:code/next-action/complete | Editor del lead | Pasa la proxima accion a la bitacora y la borra del lead. |
 | POST /leads/:code/notes | Editor del lead | Agregar nota `{ content, images }`: hasta 4 imagenes en base64 (PNG, JPG o WebP) de 1.5 MB. |
-| POST /leads/:code/status | Editor del lead | Cambiar estado con nota y, si es Perdido, motivo. |
+| POST /leads/:code/status | Editor del lead | Cambiar estado con nota y, si es Perdido, motivo. Acepta `businessLineId` y `productId`: para avanzar, el lead debe quedar fuera de `INGEST_BUSINESS_LINE` y con producto si la linea tiene alguno activo. Nuevo, Perdido, Cliente no respondio y No aplica no los exigen. |
 
 "Todos" significa dentro del alcance de cada rol: ver [Permisos](#permisos).
 
@@ -143,6 +144,7 @@ El alcance se aplica en el servidor (`apps/api/src/leads/permissions.ts`) en tod
 
 - **Contrasenas:** bcrypt (costo 10), minimo 8 caracteres con letras y numeros. El login responde igual y tarda lo mismo exista o no el correo.
 - **Sesion:** JWT (HS256) en cookie httpOnly, SameSite=Lax y Secure en produccion. El usuario se consulta en cada peticion, asi que desactivarlo o cambiar su rol surte efecto de inmediato. La cookie lleva `sessionVersion`: cambiar la contrasena cierra las sesiones abiertas.
+- **Inactividad:** la web mide el uso real (mouse, teclado y toques), comparte la marca entre pestanas, avisa un minuto antes y cierra a los 30 minutos (`SESSION_IDLE_MINUTES` en `packages/shared/src/session.ts`). El API vence la cookie a los 32 si nadie la renueva con `POST /auth/renew`; las demas peticiones no la alargan, porque la campana consulta cada minuto aunque no haya nadie.
 - **Solicitud de acceso:** solo correos `@craisa.com`. El sistema no verifica que el correo sea de quien lo escribe: lo confirma el administrador al aprobar.
 - **Enlace de contrasena:** 32 bytes aleatorios, un solo uso, 24 horas. En la base queda solo el SHA-256. Va en el fragmento de la URL (`/restablecer#...`), que el navegador no manda al servidor. No se genera para cuentas pendientes ni desactivadas.
 - **Limites por IP, solo en produccion:** 10 ingresos fallidos cada 15 minutos, 5 solicitudes de acceso por hora y 10 usos del enlace cada 15 minutos. El contador vive en memoria del proceso.

@@ -1,6 +1,13 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { LEAD_STATUSES, STATUS_LABELS, type LeadDetail, type LeadListItem, type LeadStatus } from '@craisa/shared'
+import {
+  INTEREST_OPTIONAL_STATUSES,
+  LEAD_STATUSES,
+  STATUS_LABELS,
+  type LeadDetail,
+  type LeadListItem,
+  type LeadStatus,
+} from '@craisa/shared'
 import { api, ApiError } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -8,11 +15,12 @@ import { Dialog } from '@/components/ui/dialog'
 import { Field } from '@/components/ui/field'
 import { Input, Textarea } from '@/components/ui/input'
 import { STATUS_STYLES } from '@/components/status'
+import { InterestFields, useInterest } from './InterestFields'
 import { useLeadMutation } from './hooks'
 
 interface Props {
   // El tablero lo abre con una tarjeta del listado, que no trae el motivo de perdida.
-  lead: Pick<LeadListItem, 'code' | 'contactName' | 'status'> & { lossReason?: string | null }
+  lead: Pick<LeadListItem, 'businessLine' | 'code' | 'contactName' | 'product' | 'status'> & { lossReason?: string | null }
   open: boolean
   onOpenChange: (o: boolean) => void
   initial?: LeadStatus
@@ -24,10 +32,13 @@ export function StatusDialog({ lead, open, onOpenChange, initial }: Props) {
   const [note, setNote] = useState('')
   const [lossReason, setLossReason] = useState(lead.lossReason ?? '')
   const [error, setError] = useState<string>()
-
+  const [tried, setTried] = useState(false)
+  const interest = useInterest(lead)
+  // Una nota sin mover el estado no obliga a clasificar un lead viejo.
+  const asksInterest = status !== lead.status && !INTEREST_OPTIONAL_STATUSES.includes(status)
 
   const change = useLeadMutation(() =>
-    api<LeadDetail>(`/leads/${lead.code}/status`, { method: 'POST', json: { status, note, lossReason } }),
+    api<LeadDetail>(`/leads/${lead.code}/status`, { method: 'POST', json: { status, note, lossReason, ...(asksInterest && interest.patch) } }),
   )
 
   const submit = async () => {
@@ -35,6 +46,8 @@ export function StatusDialog({ lead, open, onOpenChange, initial }: Props) {
       setError('Indique el motivo de perdida')
       return
     }
+    setTried(true)
+    if (asksInterest && Object.keys(interest.errors).length > 0) return
     try {
       await change.mutateAsync(undefined)
       toast.success(`Estado actualizado a ${STATUS_LABELS[status]}`)
@@ -78,7 +91,11 @@ export function StatusDialog({ lead, open, onOpenChange, initial }: Props) {
                   name="status"
                   value={s}
                   checked={status === s}
-                  onChange={() => setStatus(s)}
+                  onChange={() => {
+                    setStatus(s)
+                    setError(undefined)
+                    setTried(false)
+                  }}
                   className="sr-only"
                 />
                 <span className={cn('size-2 rounded-full', STATUS_STYLES[s].dot)} aria-hidden />
@@ -88,6 +105,7 @@ export function StatusDialog({ lead, open, onOpenChange, initial }: Props) {
             ))}
           </div>
         </fieldset>
+        {asksInterest && <InterestFields errors={tried ? interest.errors : {}} interest={interest} />}
         {status === 'NO_APLICA' && (
           <p className="text-sm text-stone-500">
             Para quien escribe sin ser cliente (un empleado, un proveedor). No cuenta como perdido y se quita la

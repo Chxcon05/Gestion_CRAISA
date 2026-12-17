@@ -107,6 +107,7 @@ IMPORTACION sigue en la lista para poder leer registros viejos; hoy ninguna func
 
 - **Validacion.** Esta en `packages/shared/src/schemas.ts` y el API la repite en el servidor.
 - **Cambios de estado.** Entran por `POST /leads/:code/status`, y cada uno deja una entrada `CAMBIO_ESTADO` con el estado anterior y el nuevo. La unica excepcion es el primer reparto: asignar un lead Nuevo sin responsable lo pasa a Asignado y queda en la entrada `ASIGNACION`.
+- **Linea y producto al avanzar.** Pasar a Asignado, Contactado, En seguimiento, Oportunidad o Ganado exige linea clasificada y producto, si la linea tiene productos activos (`interestErrors` en `packages/shared/src/schemas.ts`). El registro manual con un estado inicial avanzado no lo exige: se pide en el siguiente cambio.
 - **Fecha de ultima actualizacion.** `updatedAt` cambia con cualquier edicion, cambio de estado, nota o mensaje del cliente.
 - **Fechas sin hora.** `entryDate` y `nextActionAt` usan columnas `date`, asi la zona horaria no las desplaza.
 - **Borrado de un lead.** Elimina tambien su bitacora, sus capturas y sus notificaciones (cascade).

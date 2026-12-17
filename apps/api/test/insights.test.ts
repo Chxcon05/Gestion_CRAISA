@@ -55,8 +55,9 @@ describe('prioridad', () => {
     const sorted = (await admin.get('/api/leads?sort=score&dir=desc')).body.items.map((l: { code: string }) => l.code)
     expect(sorted).toEqual([high.code, low.code])
 
-    const moved = (await admin.post(`/api/leads/${low.code}/status`).send({ status: 'OPORTUNIDAD' })).body
-    expect(moved.priority.score).toBe(40)
+    const moved = (await admin.post(`/api/leads/${low.code}/status`).send({ status: 'OPORTUNIDAD', productId: ctx.tractor.id })).body
+    // Suma la etapa (25) y el producto (10) que se elige en el mismo cambio.
+    expect(moved.priority.score).toBe(50)
     const won = (await admin.post(`/api/leads/${high.code}/status`).send({ status: 'GANADO' })).body
     expect(won.priority).toEqual({ level: null, reasons: [], score: 0 })
     expect((await prisma.lead.findUniqueOrThrow({ where: { code: high.code } })).score).toBe(0)
@@ -75,7 +76,7 @@ describe('prioridad', () => {
 describe('tiempo de respuesta', () => {
   it('mide hasta el primer Contactado y cuenta los que siguen sin contactar', async () => {
     const admin = await login('admin@t.cr')
-    const base = { businessLineId: ctx.agricola.id, assignedToId: ctx.ana.id, entryDate: '2026-11-02' }
+    const base = { businessLineId: ctx.agricola.id, productId: ctx.tractor.id, assignedToId: ctx.ana.id, entryDate: '2026-11-02' }
     const a = (await admin.post('/api/leads').send(leadInput(base))).body
     await admin.post('/api/leads').send(leadInput(base))
     // Registrado ya contactado: no tiene un tiempo de respuesta que medir.

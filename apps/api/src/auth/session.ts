@@ -1,30 +1,46 @@
 import type { NextFunction, Request, Response } from 'express'
 import jwt from 'jsonwebtoken'
-import type { Role, SessionUser } from '@craisa/shared'
+import { SESSION_IDLE_MINUTES, type Role, type SessionUser } from '@craisa/shared'
 import { env } from '../env.ts'
 import { prisma } from '../lib/prisma.ts'
 import { HttpError, forbidden } from '../lib/http.ts'
 
 export const COOKIE = 'craisa_session'
-const MAX_AGE_MS = 8 * 60 * 60 * 1000
+const MAX_AGE_S = 8 * 60 * 60
+// Dos minutos de margen: la web renueva como mucho una vez por minuto, y sin el margen el API cerraria
+// la sesion antes de que termine la cuenta regresiva del aviso.
+const IDLE_S = (SESSION_IDLE_MINUTES + 2) * 60
 
 declare global {
   namespace Express {
     interface Request {
+      /** Datos ya verificados de la cookie: start es el segundo (epoch) en que se ingreso. */
+      session?: { start: number; version: number }
       user?: SessionUser
     }
   }
 }
 
-export function setSession(res: Response, user: { id: string; sessionVersion: number }) {
-  const token = jwt.sign({ sub: user.id, ver: user.sessionVersion }, env.JWT_SECRET, { algorithm: 'HS256', expiresIn: MAX_AGE_MS / 1000 })
+const nowSeconds = () => Math.floor(Date.now() / 1000)
+
+// Vence por inactividad, y a las 8 horas del ingreso aunque se siga renovando.
+export function setSession(res: Response, user: { id: string; sessionVersion: number }, start = nowSeconds()) {
+  const exp = Math.min(nowSeconds() + IDLE_S, start + MAX_AGE_S)
+  const token = jwt.sign({ sub: user.id, ver: user.sessionVersion, start, exp }, env.JWT_SECRET, { algorithm: 'HS256' })
   res.cookie(COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
     secure: env.NODE_ENV === 'production',
-    maxAge: MAX_AGE_MS,
+    maxAge: (exp - nowSeconds()) * 1000,
     path: '/',
   })
+}
+
+// Conserva la version verificada en vez de releerla: si la contraseña cambia en ese instante, la cookie
+// renovada queda invalida como las demas.
+export function renewSession(req: Request, res: Response) {
+  if (!req.user || !req.session) throw unauthenticated('Inicie sesion')
+  setSession(res, { id: req.user.id, sessionVersion: req.session.version }, req.session.start)
 }
 
 export function clearSession(res: Response) {
@@ -37,10 +53,10 @@ const unauthenticated = (msg: string) => new HttpError(401, 'UNAUTHENTICATED', m
 export async function requireAuth(req: Request, _res: Response, next: NextFunction) {
   const token: unknown = req.cookies?.[COOKIE]
   if (typeof token !== 'string') throw unauthenticated('Inicie sesion')
-  let payload: { sub: string; ver?: number }
+  let payload: { iat: number; start?: number; sub: string; ver?: number }
   try {
     // Algoritmo fijo: no se acepta un token que diga venir firmado con otro, como "none".
-    payload = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] }) as { sub: string; ver?: number }
+    payload = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] }) as typeof payload
   } catch {
     throw unauthenticated('La sesion expiro, ingrese de nuevo')
   }
@@ -53,6 +69,8 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
   if ((payload.ver ?? 0) !== user.sessionVersion) {
     throw unauthenticated('La contraseña cambio, ingrese de nuevo')
   }
+  // Las cookies de antes del cierre por inactividad no traen start: cuentan desde que se firmaron.
+  req.session = { start: payload.start ?? payload.iat, version: user.sessionVersion }
   req.user = { id: user.id, name: user.name, email: user.email, role: user.role, department: user.department }
   next()
 }

@@ -30,6 +30,7 @@ import {
   type DuplicateMatch,
   type LeadDetail,
   type LeadStatus,
+  type UserRef,
 } from '@craisa/shared'
 import { useUser } from '@/app/auth'
 import { api } from '@/lib/api'
@@ -44,6 +45,8 @@ import { ErrorState, PersonChip } from '@/components/states'
 import { StatusBadge } from '@/components/status'
 import { ChannelLabel } from '@/components/channel'
 import { useCatalogs, useLead, useLeadMutation } from './hooks'
+import { AssignDialog } from './AssignDialog'
+import { needsInterest } from './InterestFields'
 import { StatusDialog } from './StatusDialog'
 import { Timeline } from './Timeline'
 import { DuplicateWarning, useDuplicates } from './DuplicateWarning'
@@ -419,6 +422,7 @@ function AssigneeCard({ lead }: { lead: LeadDetail }) {
   const save = useLeadMutation((assignedToId: string) =>
     api<LeadDetail>(`/leads/${lead.code}`, { method: 'PATCH', json: { assignedToId } }),
   )
+  const [assignee, setAssignee] = useState<UserRef>()
   // El API solo deja a los vendedores asignarse a si mismos, asi que a ellos se les muestra sin selector.
   const canReassign = lead.canEdit && ROLES_WITH_GLOBAL_SCOPE.includes(user.role)
 
@@ -439,6 +443,12 @@ function AssigneeCard({ lead }: { lead: LeadDetail }) {
                 disabled={save.isPending}
                 onChange={async (e) => {
                   const name = e.target.selectedOptions[0]?.text
+                  const picked = catalogs.data?.users.find((u) => u.id === e.target.value)
+                  // El primer responsable lo pasa a Asignado: si falta clasificarlo, se pide en el mismo paso.
+                  if (picked && !lead.assignedTo && lead.status === 'NUEVO' && needsInterest(catalogs.data, lead, 'ASIGNADO')) {
+                    setAssignee(picked)
+                    return
+                  }
                   try {
                     await save.mutateAsync(e.target.value)
                     toast.success(`Lead asignado a ${name}`)
@@ -470,6 +480,7 @@ function AssigneeCard({ lead }: { lead: LeadDetail }) {
             {lead.assignedTo ? 'Al cambiarlo se le avisa al nuevo responsable.' : 'Elija quien atiende este lead.'}
           </p>
         )}
+        {assignee && <AssignDialog lead={lead} assignee={assignee} onClose={() => setAssignee(undefined)} />}
       </CardContent>
     </Card>
   )

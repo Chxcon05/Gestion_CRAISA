@@ -167,6 +167,8 @@ export interface ApiErrorBody {
 export interface Catalogs {
   lines: (CatalogRef & { active: boolean })[]
   products: (CatalogRef & { active: boolean; businessLineId: string })[]
+  /** Linea en la que entran los leads automaticos; null mientras no haya entrado ninguno. */
+  unclassifiedLineId: string | null
   users: (UserRef & { department: Department | null; role: Role })[]
 }
 

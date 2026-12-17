@@ -81,6 +81,9 @@ export const statusChangeSchema = z
     status: z.enum(LEAD_STATUSES),
     note: optionalText(2000),
     lossReason: optionalText(500),
+    businessLineId: leadBaseSchema.shape.businessLineId.optional(),
+    // Sin enviar (undefined) conserva el que tiene; vacio (null) lo quita.
+    productId: leadBaseSchema.shape.productId.optional(),
   })
   .superRefine((v, ctx) => {
     if (v.status === 'PERDIDO' && !v.lossReason) {
@@ -88,6 +91,14 @@ export const statusChangeSchema = z
     }
   })
 export type StatusChange = z.output<typeof statusChangeSchema>
+
+/** Lo que falta para que un lead avance de estado. Una linea sin productos en el catalogo basta por si sola. */
+export function interestErrors(v: { hasProducts: boolean; productId: string | null; unclassified: boolean }) {
+  const errors: { businessLineId?: string; productId?: string } = {}
+  if (v.unclassified) errors.businessLineId = 'Seleccione la linea'
+  else if (v.hasProducts && !v.productId) errors.productId = 'Seleccione el producto'
+  return errors
+}
 
 // Formulario Contactenos del sitio web. "website" es un campo trampa oculto: una persona lo deja vacio, un bot lo llena.
 export const webIngestSchema = leadBaseSchema

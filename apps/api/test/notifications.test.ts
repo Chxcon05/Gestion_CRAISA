@@ -35,7 +35,7 @@ describe('notificaciones', () => {
 
   it('avisa al responsable de cambios de estado y notas hechos por otro', async () => {
     const { admin, code } = await createFor(ctx.ana.id)
-    await admin.post(`/api/leads/${code}/status`).send({ status: 'CONTACTADO' })
+    await admin.post(`/api/leads/${code}/status`).send({ status: 'CONTACTADO', productId: ctx.tractor.id })
     await admin.post(`/api/leads/${code}/notes`).send({ content: 'Llamar el lunes' })
     const ana = await login('ana@t.cr')
     const res = await ana.get('/api/notifications')

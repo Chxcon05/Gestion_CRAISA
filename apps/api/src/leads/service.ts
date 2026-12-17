@@ -1,9 +1,11 @@
 import type { Prisma } from '@prisma/client'
 import {
+  INTEREST_OPTIONAL_STATUSES,
   LEAD_STATUSES,
   NO_ACTION_STATUSES,
   NOTE_IMAGE_MAX_BYTES,
   STATUS_LABELS,
+  interestErrors,
   noActionMessage,
   type LeadCreate,
   type LeadFilters,
@@ -14,6 +16,7 @@ import {
   type SessionUser,
   type StatusChange,
 } from '@craisa/shared'
+import { env } from '../env.ts'
 import { prisma } from '../lib/prisma.ts'
 import { HttpError, forbidden, notFound } from '../lib/http.ts'
 import { toDate } from '../lib/dates.ts'
@@ -82,6 +85,36 @@ async function assertReferences(
   }
 }
 
+// Linea y producto con los que queda el lead tras el cambio. El producto pertenece a su linea: si cambia
+// la linea y no se envio otro, el anterior ya no aplica.
+function resultingInterest(
+  lead: { businessLineId: string; productId: string | null },
+  input: { businessLineId?: string; productId?: string | null },
+) {
+  const businessLineId = input.businessLineId ?? lead.businessLineId
+  const kept = businessLineId === lead.businessLineId ? lead.productId : null
+  return { businessLineId, productId: input.productId === undefined ? kept : input.productId }
+}
+
+// Solo se escribe si vino en la peticion: reescribir lo leido pisaria un cambio simultaneo de otra persona.
+const sendsInterest = (input: { businessLineId?: string; productId?: string | null }) =>
+  input.businessLineId !== undefined || input.productId !== undefined
+
+async function assertInterest(tx: Tx, status: LeadStatus, interest: { businessLineId: string; productId: string | null }) {
+  if (INTEREST_OPTIONAL_STATUSES.includes(status)) return
+  const line = await tx.businessLine.findUniqueOrThrow({
+    where: { id: interest.businessLineId },
+    select: { name: true, _count: { select: { products: { where: { active: true } } } } },
+  })
+  const fields = interestErrors({
+    hasProducts: line._count.products > 0,
+    productId: interest.productId,
+    unclassified: line.name === env.INGEST_BUSINESS_LINE,
+  })
+  if (Object.keys(fields).length === 0) return
+  throw new HttpError(400, 'VALIDATION', `Indique linea de negocio y producto para pasar a ${STATUS_LABELS[status]}`, fields)
+}
+
 // Secuencial por anio con upsert atomico: el prototipo anterior usaba un numero aleatorio y podia repetir codigos.
 export async function nextCode(tx: Tx, entryDate: string) {
   const year = Number(entryDate.slice(0, 4))
@@ -143,15 +176,15 @@ export async function updateLead(code: string, input: LeadUpdate, user: SessionU
   const firstAssignment = reassigned && !lead.assignedToId && lead.status === 'NUEVO'
   await prisma.$transaction(async (tx) => {
     await assertReferences(tx, user, input, lead.businessLineId)
-    const lineChanged = input.businessLineId && input.businessLineId !== lead.businessLineId
+    const interest = resultingInterest(lead, input)
+    if (firstAssignment) await assertInterest(tx, 'ASIGNADO', interest)
     await tx.lead.update({
       where: { id: lead.id },
       data: {
         ...input,
         ...(input.entryDate && { entryDate: toDate(input.entryDate) }),
         ...(input.nextActionAt !== undefined && { nextActionAt: input.nextActionAt ? toDate(input.nextActionAt) : null }),
-        // Si cambia la linea y no se envio producto, el anterior ya no aplica.
-        ...(lineChanged && input.productId === undefined && { productId: null }),
+        ...(sendsInterest(input) && interest),
         ...(firstAssignment && { status: 'ASIGNADO' as const }),
       },
     })
@@ -183,12 +216,16 @@ export async function updateLead(code: string, input: LeadUpdate, user: SessionU
 export async function changeStatus(code: string, input: StatusChange, user: SessionUser) {
   const lead = await findEditable(code, user)
   if (lead.status === input.status && !input.note) return toDetail(lead, user)
+  const interest = resultingInterest(lead, input)
   await prisma.$transaction(async (tx) => {
+    await assertReferences(tx, user, { businessLineId: input.businessLineId, productId: input.productId }, lead.businessLineId)
+    if (lead.status !== input.status) await assertInterest(tx, input.status, interest)
     await tx.lead.update({
       where: { id: lead.id },
       data: {
         status: input.status,
         lossReason: input.status === 'PERDIDO' ? input.lossReason : null,
+        ...(sendsInterest(input) && interest),
         ...(NO_ACTION_STATUSES.includes(input.status) && { nextAction: null, nextActionAt: null }),
       },
     })

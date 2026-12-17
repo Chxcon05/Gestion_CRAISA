@@ -18,6 +18,12 @@ const createLead = async (over: Record<string, unknown> = {}) => {
 const lastAudit = () => prisma.auditLog.findFirst({ orderBy: { createdAt: 'desc' } })
 
 describe('lineas de negocio', () => {
+  it('dice cual es la linea de los leads sin clasificar, si existe', async () => {
+    expect((await admin.get('/api/catalogs')).body.unclassifiedLineId).toBeNull()
+    const line = await prisma.businessLine.create({ data: { name: 'Sin clasificar' } })
+    expect((await admin.get('/api/catalogs')).body.unclassifiedLineId).toBe(line.id)
+  })
+
   it('crea, renombra y desactiva', async () => {
     const created = await admin.post('/api/catalogs/lines').send({ name: 'Construccion' })
     expect(created.status).toBe(201)

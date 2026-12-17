@@ -3,9 +3,10 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react'
+import { AlertCircle, ArrowRight, Clock, Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { ROLE_LABELS, loginSchema, type Role, type SessionUser } from '@craisa/shared'
 import type { z } from 'zod'
+import { markActivity } from '@/lib/activity'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -25,6 +26,7 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const qc = useQueryClient()
+  const state = location.state as { from?: string; idle?: boolean } | null
   const [showPassword, setShowPassword] = useState(false)
   const [forgot, setForgot] = useState(false)
   const {
@@ -39,8 +41,10 @@ export function LoginPage() {
   const onSubmit = handleSubmit(async (values) => {
     try {
       const user = await api<SessionUser>('/auth/login', { method: 'POST', json: values })
+      // Antes de entrar: con la marca vieja, la sesion nueva se cerraria de inmediato por inactividad.
+      markActivity()
       qc.setQueryData(['me'], user)
-      const from = (location.state as { from?: string } | null)?.from
+      const from = state?.from
       navigate(from && from !== '/login' ? from : '/', { replace: true })
     } catch (e) {
       setError('root', { message: e instanceof Error ? e.message : 'No se pudo iniciar sesion' })
@@ -58,6 +62,15 @@ export function LoginPage() {
       <p className="text-sm font-medium text-brand-700">Gestion de leads comerciales</p>
       <h1 className="mt-2 text-[2rem] leading-tight font-semibold tracking-tight text-stone-900">Iniciar sesion</h1>
       <p className="mt-2 text-sm text-stone-500">Ingrese con su cuenta corporativa para dar seguimiento a sus leads.</p>
+
+      {state?.idle && (
+        <output
+          className="mt-6 flex items-start gap-2.5 rounded-md border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-800"
+        >
+          <Clock className="mt-0.5 size-4 shrink-0" />
+          <span>La sesion se cerro por inactividad. Ingrese de nuevo para continuar donde estaba.</span>
+        </output>
+      )}
 
       <form onSubmit={onSubmit} noValidate className="mt-8 space-y-5">
         <div className="space-y-1.5">

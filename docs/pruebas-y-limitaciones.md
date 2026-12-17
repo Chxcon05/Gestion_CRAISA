@@ -46,8 +46,8 @@ Las 3 omitidas son las del aviso por WhatsApp al asignar un lead, que esta pausa
 | Notificaciones | api: asignacion, actividad, reasignacion, lectura y vencidas. e2e: el vendedor la recibe y la abre |
 | Prioridad | api: puntaje guardado, recalculo al cambiar de etapa y orden |
 | Registro con campos obligatorios y validacion | shared: obligatorios, telefono o correo, canal invalido. api: errores por campo, producto fuera de la linea. e2e: formulario vacio y registro completo |
-| Seguimiento | api: cambio de estado con bitacora, motivo obligatorio al perder, No aplica y Cliente no respondio, notas con capturas, proxima accion, completarla y reasignacion. e2e: cambio de estado con nota y perdido con motivo |
-| Seguridad de sesion | api: cookie httpOnly, mismo mensaje con correo inexistente o contrasena mala, 401 sin sesion |
+| Seguimiento | api: cambio de estado con bitacora, motivo obligatorio al perder, linea y producto obligatorios al avanzar, No aplica y Cliente no respondio, notas con capturas, proxima accion, completarla y reasignacion. e2e: cambio de estado con nota, perdido con motivo y clasificar al asignar, al cambiar el estado y desde el tablero |
+| Seguridad de sesion | api: cookie httpOnly, mismo mensaje con correo inexistente o contrasena mala, 401 sin sesion, vencimiento por inactividad, renovacion y tope de 8 horas. e2e: aviso, seguir conectado, cierre y regreso a la pagina; varias pestanas |
 | Solicitud de acceso y contrasenas | api: dominio, telefono, aprobacion, enlace vencido, anulado o usado, cierre de sesiones. e2e: solicitud, aprobacion e ingreso; enlace y contrasena nueva |
 | Tablero y calendario | api: limite de 50, alcance, mes y vencidos. e2e: mover un lead de etapa |
 

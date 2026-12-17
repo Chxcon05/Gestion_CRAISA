@@ -54,6 +54,8 @@ test('criterios de entrega de punta a punta', async ({ page, browser }) => {
   await page.getByRole('button', { name: 'Actualizar estado' }).click()
   const dialog = page.getByRole('dialog', { name: 'Actualizar estado' })
   await dialog.getByText('Contactado', { exact: true }).click()
+  // Se registro sin producto: para avanzar hay que elegirlo.
+  await dialog.getByLabel('Producto de interes').selectOption({ label: 'Montacargas electricos de ion-litio' })
   await dialog.getByLabel('Nota de gestion').fill('Se envio ficha tecnica')
   await dialog.getByRole('button', { name: 'Guardar' }).click()
   // El texto de la nota tambien esta en el dialogo: sin esperar a que cierre, se leia el indicador antes de guardar.
