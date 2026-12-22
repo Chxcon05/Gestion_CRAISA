@@ -1,5 +1,7 @@
 import { Prisma } from '@prisma/client'
 import { CHANNEL_LABELS, CLOSED_STATUSES, type Channel, type LeadStatus } from '@craisa/shared'
+import { bitrixEnabled } from '../bitrix/client.ts'
+import { isClosedInBitrix, pushLead, pushMessages } from '../bitrix/sync.ts'
 import { env } from '../env.ts'
 import { prisma } from '../lib/prisma.ts'
 import { toDate, todayIso } from '../lib/dates.ts'
@@ -55,19 +57,35 @@ const isDuplicateRef = (e: unknown) =>
   e.code === 'P2002' &&
   String(e.meta?.target ?? '').includes('externalRef')
 
-type OpenLead = { id: string; code: string; assignedToId: string | null; status: LeadStatus }
+type OpenLead = {
+  assignedToId: string | null
+  bitrixId: number | null
+  bitrixPending: boolean
+  code: string
+  id: string
+  status: LeadStatus
+}
+
+const OPEN_LEAD_SELECT = { assignedToId: true, bitrixId: true, bitrixPending: true, code: true, id: true, status: true } as const
 
 // Un cliente manda varios mensajes seguidos: van a la bitacora de su lead abierto y no a un lead nuevo cada uno.
 // Tras un cierre el mensaje abre un lead nuevo, salvo No aplica (un empleado que vuelve a escribir no
 // debe abrir otro lead cada vez) y Cliente no respondio: si por fin contesta, se retoma con su historial.
 const STARTS_NEW_LEAD: LeadStatus[] = CLOSED_STATUSES.filter((s) => s !== 'NO_APLICA' && s !== 'NO_RESPONDIO')
 
-function findOpenLead(input: InboundLead): Promise<OpenLead | null> {
+async function findOpenLead(input: InboundLead): Promise<OpenLead | null> {
+  const open = await findOpenHere(input)
+  // Los vendedores trabajan en Bitrix: si alla ya lo cerraron, aca sigue abierto pero no debe recibir mas mensajes.
+  if (open?.bitrixId && bitrixEnabled() && (await isClosedInBitrix(open.bitrixId))) return null
+  return open
+}
+
+function findOpenHere(input: InboundLead): Promise<OpenLead | null> {
   if (input.contactRef) {
     return prisma.lead.findFirst({
       where: { contactRef: input.contactRef, status: { notIn: STARTS_NEW_LEAD } },
       orderBy: { createdAt: 'desc' },
-      select: { id: true, code: true, assignedToId: true, status: true },
+      select: OPEN_LEAD_SELECT,
     })
   }
   return input.channel === 'WHATSAPP' && input.phone ? findOpenByPhone(input.phone) : Promise.resolve(null)
@@ -77,7 +95,7 @@ async function findOpenByPhone(phone: string) {
   const key = phoneKey(phone)
   if (!key) return null
   const rows = await prisma.$queryRaw<OpenLead[]>`
-    SELECT id, code, "assignedToId", status FROM leads
+    SELECT id, code, "assignedToId", "bitrixId", "bitrixPending", status FROM leads
     WHERE status::text NOT IN (${Prisma.join(STARTS_NEW_LEAD)})
       AND right(regexp_replace(coalesce(phone, ''), '\\D', '', 'g'), 8) = ${key}
     ORDER BY "createdAt" DESC
@@ -100,7 +118,10 @@ export async function ingestLead(input: InboundLead) {
   }
   try {
     const open = await findOpenLead(input)
-    return open ? await appendMessage(open, input, ref) : await createInbound(input, ref)
+    const { code, push } = open ? await appendMessage(open, input, ref) : await createInbound(input, ref)
+    // Sin esperar: el canal recibe su respuesta enseguida aunque Bitrix tarde, y lo que no salga se reintenta.
+    push().catch((e: unknown) => console.error('No se pudo enviar a Bitrix24:', e instanceof Error ? e.message : e))
+    return code
   } catch (e) {
     // Dos reintentos simultaneos pasan la consulta de arriba; el indice unico deja entrar solo a uno.
     if (!ref || !isDuplicateRef(e)) throw e
@@ -112,8 +133,12 @@ export async function ingestLead(input: InboundLead) {
 
 async function appendMessage(lead: OpenLead, input: InboundLead, ref: string | null) {
   const label = CHANNEL_LABELS[input.channel]
+  // Solo si el lead ya esta, o va a estar, en Bitrix: uno de antes de configurarlo no existe alla.
+  const toBitrix = bitrixEnabled() && (lead.bitrixId !== null || lead.bitrixPending)
   await prisma.$transaction(async (tx) => {
-    await tx.interaction.create({ data: { leadId: lead.id, type: 'MENSAJE', content: input.message, externalRef: ref } })
+    await tx.interaction.create({
+      data: { leadId: lead.id, type: 'MENSAJE', content: input.message, externalRef: ref, bitrixPending: toBitrix },
+    })
     // El cliente volvio a escribir: cuenta como actividad del lead, igual que una nota.
     await tx.lead.update({ where: { id: lead.id }, data: { updatedAt: new Date() }, select: { id: true } })
     // Queda en la bitacora por si alguien lo revisa, pero no es un cliente: no merece aviso.
@@ -123,7 +148,7 @@ async function appendMessage(lead: OpenLead, input: InboundLead, ref: string | n
       await notify(tx, { actorId: null, leadId: lead.id, message: `Mensaje nuevo por ${label}`, type: 'ACTIVIDAD', userId })
     }
   })
-  return lead.code
+  return { code: lead.code, push: () => (lead.bitrixId !== null && toBitrix ? pushMessages(lead.id) : Promise.resolve()) }
 }
 
 async function createInbound(input: InboundLead, ref: string | null) {
@@ -138,6 +163,7 @@ async function createInbound(input: InboundLead, ref: string | null) {
       data: {
         code: newCode,
         autoCaptured: true,
+        bitrixPending: bitrixEnabled(),
         businessLineId: line.id,
         channel: input.channel,
         company: input.company ?? null,
@@ -162,8 +188,8 @@ async function createInbound(input: InboundLead, ref: string | null) {
     for (const userId of await activeAdmins(tx)) {
       await notify(tx, { actorId: null, leadId: lead.id, message: `Lead nuevo desde ${label}`, type: 'LEAD_AUTOMATICO', userId })
     }
-    return newCode
+    return { code: newCode, id: lead.id }
   })
-  await audit(null, 'LEAD_AUTOMATICO', `${created} - ${label}`)
-  return created
+  await audit(null, 'LEAD_AUTOMATICO', `${created.code} - ${label}`)
+  return { code: created.code, push: () => pushLead(created.id).then(() => undefined) }
 }

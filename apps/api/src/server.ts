@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import express from 'express'
 import { env } from './env.ts'
 import { createApp } from './app.ts'
+import { startBitrixSync } from './bitrix/sync.ts'
 import { backfillScores } from './leads/insights.ts'
 import { startEmailPolling } from './ingest/email.ts'
 
@@ -22,5 +23,6 @@ app.listen(env.PORT, () => {
   backfillScores()
     .then((n) => n && console.info(`Prioridad calculada en ${n} leads`))
     .catch((e: unknown) => console.error('No se pudo calcular la prioridad de los leads', e))
+  if (startBitrixSync()) console.info(`Bitrix24: reintentando pendientes cada ${env.BITRIX_SYNC_SECONDS} s`)
   if (startEmailPolling()) console.info(`Correo: revisando ${env.MAIL_IMAP_USER} cada ${env.MAIL_POLL_SECONDS} s`)
 })

@@ -25,7 +25,7 @@ erDiagram
 | `attachments` | id, interactionId, mimeType, size, data, createdAt | Capturas adjuntas a una nota. Van en la base y no en disco porque el servicio web de Railway no tiene volumen. |
 | `audit_logs` | id, userId, action, detail, createdAt | Acciones sensibles: ver la lista en [Auditoria](#auditoria). |
 | `business_lines` | id, name (unico), active | Lineas de negocio. Las define Mercadeo; el seed trae las secciones del sitio web. |
-| `interactions` | id, leadId, userId, type, content, fromStatus, toStatus, externalRef (unico), createdAt | Bitacora: creacion, notas, cambios de estado, reasignaciones, acciones completadas y mensajes del cliente por Facebook, Instagram o WhatsApp (`externalRef` es el id del mensaje). |
+| `interactions` | id, leadId, userId, type, content, fromStatus, toStatus, externalRef (unico), bitrixPending, createdAt | Bitacora: creacion, notas, cambios de estado, reasignaciones, acciones completadas y mensajes del cliente por Facebook, Instagram o WhatsApp (`externalRef` es el id del mensaje; `bitrixPending`, que falta copiarlo como comentario a Bitrix24). |
 | `lead_sequences` | year, last | Ultimo numero usado por anio: los codigos nunca se repiten. |
 | `leads` | ver detalle abajo | Consulta comercial. |
 | `notifications` | id, userId, actorId, leadId, type, message, readAt, createdAt | Avisos de la campana. Nadie recibe aviso de lo que hizo el mismo; las acciones vencidas se calculan, no se guardan. |
@@ -54,6 +54,9 @@ erDiagram
 | contactRef | texto | automatico | Quien escribe por Messenger o Instagram (`facebook:<psid>`, `instagram:<igsid>`); agrupa sus mensajes en el mismo lead |
 | externalRef | texto unico | automatico | Id del mensaje, correo o formulario de origen; evita duplicar si el canal reintenta |
 | score | entero | automatico | Puntaje de prioridad de 0 a 100; 0 en los leads cerrados. El arranque del API completa los que falten |
+| bitrixId | entero | automatico | Id del lead en Bitrix24; vacio si no se envio |
+| bitrixPending | booleano | automatico | Falta crearlo en Bitrix24; solo en leads automaticos creados con Bitrix configurado |
+| bitrixClaimedAt | fecha-hora | automatico | Envio a Bitrix24 en curso; si el proceso muere a medias, vence a los 5 minutos y se retoma |
 | createdAt / updatedAt | fecha-hora | automatico | `updatedAt` es la fecha de ultima actualizacion |
 
 ### `users`
@@ -119,6 +122,6 @@ IMPORTACION sigue en la lista para poder leer registros viejos; hoy ninguna func
 - **`attachments`:** interactionId.
 - **`audit_logs`:** createdAt.
 - **`interactions`:** (leadId, createdAt), para mostrar la bitacora; externalRef, unico.
-- **`leads`:** assignedToId, businessLineId, channel, contactRef, entryDate, nextActionAt, score y status, que son los campos de los filtros, el orden y el dashboard; code y externalRef, unicos.
+- **`leads`:** assignedToId, bitrixPending, businessLineId, channel, contactRef, entryDate, nextActionAt, score y status, que son los campos de los filtros, el orden y el dashboard; code y externalRef, unicos.
 - **`notifications`:** (userId, createdAt).
 - **`users`:** email y resetTokenHash, unicos.

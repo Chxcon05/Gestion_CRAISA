@@ -8,7 +8,7 @@ import { ThemeToggle } from '@/components/theme'
 export const inputClass =
   'h-10 w-full rounded-md border border-stone-300 bg-surface pr-3 pl-10 text-sm text-stone-900 shadow-xs placeholder:text-stone-400 transition-colors focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 focus:outline-none aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-red-500/15'
 
-// Mismos tonos que el embudo del tablero: azul para las etapas abiertas y verde de la marca para el cierre.
+// Embudo de muestra: azul para las etapas abiertas y verde de la marca para el cierre.
 const FUNNEL_PREVIEW = [
   { label: 'Nuevo', w: 82, color: '#1a58b0' },
   { label: 'Contactado', w: 64, color: '#1a58b0' },

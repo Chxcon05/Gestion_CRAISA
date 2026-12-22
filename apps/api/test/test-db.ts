@@ -12,6 +12,8 @@ export function testEnv() {
   const url = new URL(base)
   if (!process.env.TEST_DATABASE_URL) url.pathname = '/craisa_test'
   return {
+    // Las pruebas nunca llaman al Bitrix real aunque el .env de desarrollo lo tenga configurado.
+    BITRIX_WEBHOOK_URL: '',
     DATABASE_URL: url.toString(),
     JWT_SECRET: process.env.JWT_SECRET ?? 'secreto-solo-para-pruebas',
     NODE_ENV: 'test',

@@ -8,6 +8,14 @@ const schema = z.object({
   JWT_SECRET: z.string().min(16, 'JWT_SECRET debe tener al menos 16 caracteres'),
   // Direccion publica de la web, para el enlace al lead que va en el aviso por WhatsApp.
   APP_URL: z.string().url().default('http://localhost:3000'),
+  // Bitrix24, donde trabajan los vendedores: los leads captados se crean alla. Sin webhook no se envia nada.
+  BITRIX_ASSIGNED_ID: z.coerce.number().int().positive().optional(),
+  // Origen de Bitrix por canal ("WHATSAPP=WEB,CORREO=EMAIL"): cada portal le pone su propio codigo.
+  BITRIX_SOURCES: z.string().trim().optional(),
+  BITRIX_STATUS_ID: z.string().trim().min(1).default('NEW'),
+  BITRIX_SYNC_SECONDS: z.coerce.number().int().min(15).default(60),
+  // Vacio cuenta como sin configurar: asi las pruebas lo apagan aunque el .env lo tenga.
+  BITRIX_WEBHOOK_URL: z.preprocess((v) => (v === '' ? undefined : v), z.string().url().startsWith('https://').optional()),
   // Evolution API (WhatsApp conectado por QR). Sin clave no se mandan avisos; sin secreto el webhook es 404.
   EVOLUTION_API_KEY: z.string().min(16, 'EVOLUTION_API_KEY debe tener al menos 16 caracteres').optional(),
   EVOLUTION_INSTANCE: z.string().trim().min(1).default('atencion_cliente'),

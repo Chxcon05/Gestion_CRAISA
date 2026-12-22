@@ -222,6 +222,23 @@ Los canales digitales crean el lead sin intervencion de una persona. Cada canal 
     4. En Webhooks, URL `https://<dominio>/api/ingest/meta` y el `META_VERIFY_TOKEN`. Suscribir la pagina a `leadgen`, `messages` y `messaging_postbacks`, y la cuenta de Instagram a `messages`.
     5. Mientras la app este en modo desarrollo, Meta solo manda los mensajes de personas con rol en la app. Para recibir los de cualquier cliente hay que publicarla, con la verificacion del negocio y la revision de esos permisos.
 
+## Envio a Bitrix24
+
+Los vendedores trabajan en Bitrix24: cada lead captado automaticamente se crea alla, sin cargarlo a mano (`apps/api/src/bitrix/`). Sin `BITRIX_WEBHOOK_URL` no se envia nada.
+
+- **Conexion:** webhook entrante de Bitrix24 con permiso CRM. Se llama por REST con `POST <webhook>/<metodo>.json`. La URL lleva la clave: los errores nombran solo el metodo y nunca la URL.
+- **Alta:** `crm.lead.add` con titulo `<canal>: <nombre>`, nombre, empresa, telefono, correo, la consulta y el codigo `LEAD-AAAA-####` en los comentarios, la etapa `BITRIX_STATUS_ID`, el origen segun `BITRIX_SOURCES` (y el nombre del canal en la descripcion del origen) y, si se define, el responsable `BITRIX_ASSIGNED_ID`. El id de Bitrix queda en `leads.bitrixId`.
+- **Que se envia:** solo los leads automaticos creados con Bitrix configurado (`bitrixPending`). Los viejos y los cargados a mano nunca.
+- **Mensajes repetidos:** el mensaje que se agrupa en un lead abierto va como comentario (`crm.timeline.comment.add`) a su lead de Bitrix, en el orden en que llego.
+- **Cerrados o borrados en Bitrix:** antes de agrupar se consulta `crm.lead.get` (hasta 4 s). Si su `STATUS_SEMANTIC_ID` es `S` (convertido) o `F` (descartado), o Bitrix ya no lo tiene, el mensaje abre un lead nuevo. Si Bitrix no responde, se agrupa. Un comentario a un lead borrado alla se descarta en vez de reintentarse.
+- **Sin esperar a Bitrix:** la captura responde al canal enseguida y el envio corre aparte; asi Meta, Evolution y el formulario web no se quedan esperando ni reintentan por demora.
+- **Fallas:** la captura nunca falla por Bitrix. Lo que no salio queda pendiente y se reintenta cada `BITRIX_SYNC_SECONDS`. Antes de crear se busca por `ORIGINATOR_ID = crm-craisa` y `ORIGIN_ID = <id interno>`: si Bitrix lo creo pero no alcanzo a responder, no se duplica. Es el id (cuid) y no el codigo porque el codigo se repite entre las BD de desarrollo y produccion.
+- **Un envio a la vez por lead:** `bitrixClaimedAt` reclama el lead con un `updateMany` atomico, para el alta y para los comentarios: salen una sola vez y en orden. El pendiente sigue marcado hasta que Bitrix confirma; si el proceso muere a medias (un redeploy), el reclamo vence a los 5 minutos y el reintento lo retoma.
+- **Puesta en marcha:**
+    1. En Bitrix24: *Recursos para desarrolladores* > *Otro* > *Webhook entrante*, con permiso CRM. Lo crea un administrador.
+    2. Codigos de la etapa y de los origenes del portal: `crm.status.list` con `filter[ENTITY_ID]` igual a `STATUS` y a `SOURCE`. Cada portal tiene los suyos.
+    3. Variables `BITRIX_WEBHOOK_URL`, `BITRIX_STATUS_ID` y `BITRIX_SOURCES` (opcional `BITRIX_ASSIGNED_ID`) en el servidor.
+
 ## Exportacion
 
 Excel y CSV salen de la misma consulta y traen las mismas filas y columnas.
@@ -238,6 +255,11 @@ Se validan al arrancar en `apps/api/src/env.ts`; una invalida detiene el API con
 |---|---|---|
 | ADMIN_EMAIL, ADMIN_NAME, ADMIN_PASSWORD | Solo en el primer arranque | Primer administrador (`db:admin`) |
 | APP_URL | No (`http://localhost:3000`) | Enlace al lead dentro del aviso por WhatsApp |
+| BITRIX_ASSIGNED_ID | No | Responsable en Bitrix24 de los leads que se crean alla (id de usuario de Bitrix) |
+| BITRIX_SOURCES | No | Origen de Bitrix24 por canal: `WHATSAPP=WEB,CORREO=EMAIL` |
+| BITRIX_STATUS_ID | No (`NEW`) | Etapa de Bitrix24 donde entran los leads |
+| BITRIX_SYNC_SECONDS | No (`60`) | Cada cuanto se reintenta lo que no salio a Bitrix24. Minimo 15 |
+| BITRIX_WEBHOOK_URL | No | Webhook entrante de Bitrix24 (https). Activa el envio de leads |
 | DATABASE_URL | Si | Conexion a PostgreSQL |
 | EVOLUTION_API_KEY | No | Enviar avisos por WhatsApp. Minimo 16 caracteres |
 | EVOLUTION_INSTANCE, EVOLUTION_URL | No (`atencion_cliente`, `http://localhost:8080`) | Instancia y direccion de Evolution |

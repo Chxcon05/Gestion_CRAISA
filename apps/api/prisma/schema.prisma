@@ -116,35 +116,41 @@ model Product {
 }
 
 model Lead {
-  id             String     @id @default(cuid())
+  id              String     @id @default(cuid())
   /// Identificador visible LEAD-AAAA-#### (secuencial por anio, ver LeadSequence)
-  code           String     @unique
-  entryDate      DateTime   @db.Date
-  contactName    String
-  company        String?
-  phone          String?
-  email          String?
-  channel        Channel
-  businessLineId String
-  productId      String?
-  description    String
-  status         LeadStatus @default(NUEVO)
-  assignedToId   String?
-  createdById    String?
-  nextAction     String?
-  nextActionAt   DateTime?  @db.Date
-  lossReason     String?
+  code            String     @unique
+  entryDate       DateTime   @db.Date
+  contactName     String
+  company         String?
+  phone           String?
+  email           String?
+  channel         Channel
+  businessLineId  String
+  productId       String?
+  description     String
+  status          LeadStatus @default(NUEVO)
+  assignedToId    String?
+  createdById     String?
+  nextAction      String?
+  nextActionAt    DateTime?  @db.Date
+  lossReason      String?
   /// Creado por un canal digital (formulario web, correo, WhatsApp o Meta), no por una persona
-  autoCaptured   Boolean    @default(false)
+  autoCaptured    Boolean    @default(false)
   /// Quien escribe por Messenger o Instagram (facebook:<psid>); no dan telefono y asi sus mensajes van al mismo lead
-  contactRef     String?
+  contactRef      String?
   /// Id del mensaje en el canal de origen (wamid de WhatsApp); Meta reintenta el webhook y asi no se duplica
-  externalRef    String?    @unique
+  externalRef     String?    @unique
+  /// Id del lead en Bitrix24, donde trabajan los vendedores; null si no se envio
+  bitrixId        Int?
+  /// Falta crearlo en Bitrix24; solo los captados con Bitrix configurado, nunca los viejos ni los manuales
+  bitrixPending   Boolean    @default(false)
+  /// Un envio a Bitrix24 esta en curso; si el proceso muere a medias, vence y otro lo retoma
+  bitrixClaimedAt DateTime?
   /// Puntaje de prioridad (scoreLead de @craisa/shared). Null hasta que el arranque lo calcula en leads viejos
-  score          Int?
-  createdAt      DateTime   @default(now())
+  score           Int?
+  createdAt       DateTime   @default(now())
   /// Fecha de ultima actualizacion que pide el documento de alcance
-  updatedAt      DateTime   @updatedAt
+  updatedAt       DateTime   @updatedAt
 
   businessLine  BusinessLine   @relation(fields: [businessLineId], references: [id], onDelete: Restrict)
   product       Product?       @relation(fields: [productId], references: [id], onDelete: SetNull)
@@ -161,6 +167,7 @@ model Lead {
   @@index([entryDate])
   @@index([nextActionAt])
   @@index([score])
+  @@index([bitrixPending])
   @@map("leads")
 }
 
@@ -173,16 +180,18 @@ model LeadSequence {
 
 /// Bitacora de gestion: notas y cambios de estado o responsable.
 model Interaction {
-  id          String          @id @default(cuid())
-  leadId      String
-  userId      String?
-  type        InteractionType
-  content     String
-  fromStatus  LeadStatus?
-  toStatus    LeadStatus?
+  id            String          @id @default(cuid())
+  leadId        String
+  userId        String?
+  type          InteractionType
+  content       String
+  fromStatus    LeadStatus?
+  toStatus      LeadStatus?
   /// Id del mensaje de WhatsApp agregado al lead; Evolution reintenta el webhook y asi no se duplica
-  externalRef String?         @unique
-  createdAt   DateTime        @default(now())
+  externalRef   String?         @unique
+  /// Mensaje del cliente que falta copiar como comentario a su lead de Bitrix24
+  bitrixPending Boolean         @default(false)
+  createdAt     DateTime        @default(now())
 
   attachments Attachment[]
   lead        Lead         @relation(fields: [leadId], references: [id], onDelete: Cascade)
